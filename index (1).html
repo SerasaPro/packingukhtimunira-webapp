@@ -1,0 +1,2197 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manajemen Packing & Pengiriman</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
+  <style>
+    /* ===== BLOK: VARIABEL_TEMA ===== */
+    :root {
+      --primary: #2563EB;
+      --primary-dark: #1E40AF;
+      --primary-soft: #EFF6FF;
+      --accent: #F59E0B;
+      --accent-soft: #FEF3C7;
+      --success: #16A34A;
+      --success-soft: #DCFCE7;
+      --danger: #DC2626;
+      --danger-soft: #FEE2E2;
+      --bg: #F8FAFC;
+      --surface: #FFFFFF;
+      --text: #0F172A;
+      --text-muted: #64748B;
+      --border: #E2E8F0;
+      --radius: 8px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --sidebar-w: 248px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .svg-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+    .tersembunyi { display: none !important; }
+    .teks-redup { color: var(--text-muted); font-size: 13px; }
+    .ikon { width: 18px; height: 18px; flex-shrink: 0; }
+    .ikon-lg { width: 28px; height: 28px; }
+    /* ===== AKHIR BLOK: VARIABEL_TEMA ===== */
+
+    /* ===== BLOK: LOGIN_CSS ===== */
+    .login-wrap {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    .login-panel-kiri {
+      background: var(--primary);
+      color: #FFFFFF;
+      padding: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .login-brand { max-width: 420px; }
+    .logo-kotak {
+      width: 52px; height: 52px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.18);
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 20px;
+    }
+    .login-brand h1 { font-size: 28px; font-weight: 700; line-height: 1.25; margin-bottom: 12px; }
+    .login-brand p { opacity: 0.9; font-size: 15px; margin-bottom: 24px; }
+    .login-poin { list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 14px; opacity: 0.95; }
+    .login-poin li::before { content: "• "; font-weight: 700; margin-right: 6px; }
+    .login-panel-kanan {
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px;
+    }
+    .login-form { width: 100%; max-width: 360px; }
+    .login-form h2 { font-size: 22px; margin-bottom: 6px; }
+    .login-form .teks-redup { margin-bottom: 24px; }
+    /* ===== AKHIR BLOK: LOGIN_CSS ===== */
+
+    /* ===== BLOK: LAYOUT_CSS ===== */
+    .app-shell { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: var(--sidebar-w);
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      z-index: 30;
+    }
+    .sidebar-header {
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .logo-kecil {
+      width: 34px; height: 34px; border-radius: var(--radius);
+      background: var(--primary); color: #FFFFFF;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .sidebar-judul { font-weight: 700; font-size: 15px; }
+    .sidebar-nav {
+      flex: 1; padding: 12px; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px; min-height: 44px;
+      border: none; background: transparent; color: var(--text-muted);
+      border-radius: var(--radius); cursor: pointer;
+      font-family: inherit; font-size: 14px; font-weight: 600;
+      text-align: left; width: 100%;
+      transition: background 0.15s, color 0.15s;
+    }
+    .nav-item:hover { background: var(--bg); color: var(--text); }
+    .nav-item.aktif { background: var(--primary-soft); color: var(--primary); }
+    .sidebar-footer {
+      padding: 14px 16px; border-top: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .info-user { min-width: 0; }
+    .info-user strong { display: block; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .info-user small { color: var(--text-muted); font-size: 12px; }
+
+    .konten-utama {
+      margin-left: var(--sidebar-w);
+      flex: 1; min-width: 0;
+      display: flex; flex-direction: column;
+    }
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      position: sticky; top: 0; z-index: 20;
+    }
+    .topbar h2 { font-size: 18px; font-weight: 700; }
+    .area-halaman { padding: 24px; max-width: 1400px; width: 100%; }
+    .halaman { display: flex; flex-direction: column; gap: 20px; }
+    /* ===== AKHIR BLOK: LAYOUT_CSS ===== */
+
+    /* ===== BLOK: KOMPONEN_CSS ===== */
+    .kartu {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+    .judul-kartu { font-size: 15px; font-weight: 700; margin-bottom: 14px; }
+    .kepala-kartu {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 14px;
+    }
+    .kepala-kartu .judul-kartu { margin-bottom: 0; }
+
+    .grid-kartu-angka {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      gap: 14px;
+    }
+    .kartu-angka { padding: 16px; display: flex; flex-direction: column; gap: 6px; }
+    .kartu-angka .label-angka { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+    .kartu-angka strong { font-size: 26px; font-weight: 700; color: var(--text); }
+    .kartu-peringatan { border-left: 4px solid var(--accent); }
+    .kartu-peringatan strong { color: #B45309; }
+
+    .grid-dua { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-dua-asimetris { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; align-items: start; }
+    .span-dua { grid-column: 1 / -1; }
+    .wadah-grafik { position: relative; height: 240px; }
+
+    .grup-input { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .grup-input label { font-size: 13px; font-weight: 600; color: var(--text); }
+    input[type="text"], input[type="password"], input[type="date"], input[type="time"], select, textarea {
+      width: 100%; min-height: 44px; padding: 10px 12px;
+      border: 1px solid var(--border); border-radius: var(--radius);
+      font-family: inherit; font-size: 14px; color: var(--text);
+      background: var(--surface);
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid rgba(37, 99, 235, 0.25); border-color: var(--primary);
+    }
+    .input-dengan-aksi { display: flex; gap: 8px; align-items: center; }
+    .input-dengan-aksi input { flex: 1; min-width: 0; }
+
+    .tombol {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 44px; padding: 0 16px;
+      border-radius: var(--radius); border: 1px solid transparent;
+      font-family: inherit; font-size: 14px; font-weight: 600;
+      cursor: pointer; white-space: nowrap;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .tombol:active { transform: scale(0.98); }
+    .tombol:disabled { opacity: 0.6; cursor: not-allowed; }
+    .tombol-utama { background: var(--primary); color: #FFFFFF; }
+    .tombol-utama:hover { background: var(--primary-dark); }
+    .tombol-sekunder { background: var(--surface); color: var(--text); border-color: var(--border); }
+    .tombol-sekunder:hover { background: var(--bg); }
+    .tombol-sukses { background: var(--success); color: #FFFFFF; }
+    .tombol-peringatan { background: var(--accent-soft); color: #92400E; border-color: #FCD34D; }
+    .tombol-bahaya { background: var(--danger); color: #FFFFFF; }
+    .tombol-kecil { min-height: 36px; padding: 0 10px; font-size: 12px; }
+    .tombol-ikon { padding: 0 12px; flex-shrink: 0; }
+    .tombol-penuh { width: 100%; }
+
+    .baris-aksi-cepat, .baris-aksi-panel, .baris-filter, .baris-cari-scan {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    }
+    .baris-cari-scan input { flex: 1; min-width: 220px; }
+    .baris-filter input, .baris-filter select { width: auto; min-width: 150px; }
+    .grid-filter-cctv {
+      display: grid; grid-template-columns: 2fr 1.2fr 1fr 0.8fr 0.8fr auto; gap: 10px;
+    }
+
+    .panel-hasil, .panel-batch {
+      margin-top: 16px; padding: 16px;
+      border-radius: var(--radius); background: var(--bg); border: 1px solid var(--border);
+    }
+    .info-grid, .info-batch-bar {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px; margin-bottom: 14px;
+    }
+    .info-grid small, .info-batch-bar small { display: block; color: var(--text-muted); font-size: 12px; }
+    .info-grid strong, .info-batch-bar strong { font-size: 14px; word-break: break-word; }
+
+    .tabel-wrap { width: 100%; overflow-x: auto; }
+    .tabel { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .tabel th, .tabel td {
+      padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle;
+    }
+    .tabel th {
+      background: var(--bg); color: var(--text-muted);
+      font-weight: 700; font-size: 12px; white-space: nowrap;
+    }
+    .tabel tbody tr:hover { background: #F8FAFC; }
+    .kosong { text-align: center !important; color: var(--text-muted); padding: 24px !important; }
+
+    .badge {
+      display: inline-block; padding: 3px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; white-space: nowrap;
+    }
+    .badge-biru { background: var(--primary-soft); color: var(--primary-dark); }
+    .badge-hijau { background: var(--success-soft); color: #166534; }
+    .badge-kuning { background: var(--accent-soft); color: #92400E; }
+    .badge-merah { background: var(--danger-soft); color: #991B1B; }
+    .badge-abu { background: #E2E8F0; color: #334155; }
+
+    .tab-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+    .tab-btn {
+      min-height: 40px; padding: 0 14px; border-radius: var(--radius);
+      border: 1px solid var(--border); background: var(--surface);
+      font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--text-muted);
+    }
+    .tab-btn.aktif { background: var(--primary); color: #FFFFFF; border-color: var(--primary); }
+
+    .kotak-info {
+      margin-top: 14px; padding: 12px 14px; border-radius: var(--radius);
+      background: var(--primary-soft); border: 1px solid #BFDBFE; color: var(--primary-dark); font-size: 13px;
+    }
+    .linimasa { display: flex; flex-direction: column; gap: 10px; }
+    .linimasa-item {
+      padding: 12px; border-left: 3px solid var(--primary);
+      background: var(--bg); border-radius: 0 var(--radius) var(--radius) 0;
+    }
+    .linimasa-waktu { font-size: 12px; font-weight: 700; color: var(--primary); }
+    /* ===== AKHIR BLOK: KOMPONEN_CSS ===== */
+
+    /* ===== BLOK: MODAL_TOAST_CSS ===== */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px; z-index: 50;
+    }
+    .modal-kotak {
+      background: var(--surface); border-radius: 12px;
+      width: 100%; max-width: 480px; max-height: 92vh; overflow-y: auto;
+      padding: 20px; box-shadow: 0 10px 30px rgba(15, 23, 42, 0.2);
+    }
+    .modal-lebar { max-width: 720px; }
+    .modal-kecil { max-width: 380px; }
+    .modal-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 14px; gap: 8px;
+    }
+    .modal-header h3 { font-size: 16px; font-weight: 700; }
+    .tombol-tutup {
+      width: 36px; height: 36px; border: none; background: var(--bg);
+      border-radius: var(--radius); font-size: 20px; cursor: pointer; color: var(--text-muted);
+    }
+    .modal-footer {
+      display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; flex-wrap: wrap;
+    }
+    .kamera-wrap { display: flex; flex-direction: column; gap: 10px; }
+    #reader-kamera {
+      width: 100%; min-height: 240px; border-radius: var(--radius);
+      overflow: hidden; background: #0F172A;
+    }
+    .kamera-banner {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 12px; border-radius: var(--radius);
+      background: var(--primary-soft); color: var(--primary-dark); font-size: 13px; font-weight: 600;
+    }
+    .kamera-log {
+      max-height: 110px; overflow-y: auto; font-size: 12px;
+      background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px;
+    }
+    .toast-container {
+      position: fixed; right: 16px; bottom: 16px; z-index: 80;
+      display: flex; flex-direction: column; gap: 8px; max-width: 340px;
+    }
+    .toast {
+      padding: 12px 14px; border-radius: var(--radius); color: #FFFFFF;
+      font-size: 13px; font-weight: 600; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.2);
+    }
+    .toast-sukses { background: var(--success); }
+    .toast-error { background: var(--danger); }
+    .toast-info { background: var(--primary); }
+    .toast-peringatan { background: #D97706; }
+    /* ===== AKHIR BLOK: MODAL_TOAST_CSS ===== */
+
+    /* ===== BLOK: RESPONSIF_CSS ===== */
+    @media (max-width: 960px) {
+      .grid-dua, .grid-dua-asimetris { grid-template-columns: 1fr; }
+      .grid-filter-cctv { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 768px) {
+      .login-wrap { grid-template-columns: 1fr; }
+      .login-panel-kiri { padding: 28px 20px; }
+      .login-brand h1 { font-size: 22px; }
+      .sidebar {
+        top: auto; left: 0; right: 0; bottom: 0;
+        width: 100%; height: 64px;
+        flex-direction: row; border-right: none; border-top: 1px solid var(--border);
+      }
+      .sidebar-header, .sidebar-footer { display: none; }
+      .sidebar-nav {
+        flex-direction: row; padding: 4px 6px; overflow-x: auto; gap: 2px; align-items: center;
+      }
+      .nav-item {
+        flex-direction: column; gap: 2px; padding: 6px 8px; min-width: 68px;
+        font-size: 10px; justify-content: center; text-align: center;
+      }
+      .konten-utama { margin-left: 0; padding-bottom: 74px; }
+      .topbar { padding: 12px 16px; }
+      .area-halaman { padding: 14px; }
+      .kartu { padding: 14px; }
+      .grid-filter-cctv { grid-template-columns: 1fr; }
+      .baris-filter input, .baris-filter select { width: 100%; }
+      .toast-container { left: 12px; right: 12px; bottom: 72px; max-width: none; }
+      .btn-keluar-mobile { display: inline-flex !important; }
+    }
+    .btn-keluar-mobile { display: none; }
+    /* ===== AKHIR BLOK: RESPONSIF_CSS ===== */
+  </style>
+</head>
+<body>
+  <!-- ===== BLOK: IKON_SVG ===== -->
+  <svg class="svg-sprite" aria-hidden="true">
+    <symbol id="ic-dashboard" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol>
+    <symbol id="ic-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></symbol>
+    <symbol id="ic-truck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></symbol>
+    <symbol id="ic-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+    <symbol id="ic-report" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></symbol>
+    <symbol id="ic-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></symbol>
+    <symbol id="ic-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="ic-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+    <symbol id="ic-scan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/></symbol>
+    <symbol id="ic-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></symbol>
+    <symbol id="ic-logout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></symbol>
+    <symbol id="ic-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol>
+    <symbol id="ic-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol>
+  </svg>
+  <!-- ===== AKHIR BLOK: IKON_SVG ===== -->
+
+  <!-- ===== BLOK: LOGIN ===== -->
+  <section id="halaman-login" class="login-wrap">
+    <div class="login-panel-kiri">
+      <div class="login-brand">
+        <div class="logo-kotak">
+          <svg class="ikon-lg"><use href="#ic-box"/></svg>
+        </div>
+        <h1>Manajemen Packing & Pengiriman</h1>
+        <p>Kontrol aktivitas packing hingga serah terima ekspedisi secara terukur dan terintegrasi.</p>
+        <ul class="login-poin">
+          <li>Scan barcode kamera langsung & scanner eksternal</li>
+          <li>Timestamp otomatis hingga detik WIB untuk jejak CCTV</li>
+          <li>Batch serah terima ekspedisi anti-duplikasi</li>
+        </ul>
+      </div>
+    </div>
+    <div class="login-panel-kanan">
+      <form id="form-login" class="login-form">
+        <h2>Masuk ke Aplikasi</h2>
+        <p class="teks-redup">Silakan masukkan akun operasional Anda.</p>
+        <div class="grup-input">
+          <label for="login-username">Username</label>
+          <input type="text" id="login-username" autocomplete="username" required>
+        </div>
+        <div class="grup-input">
+          <label for="login-password">Password</label>
+          <input type="password" id="login-password" autocomplete="current-password" required>
+        </div>
+        <button type="submit" id="btn-login" class="tombol tombol-utama tombol-penuh">Masuk</button>
+      </form>
+    </div>
+  </section>
+  <!-- ===== AKHIR BLOK: LOGIN ===== -->
+
+  <!-- ===== BLOK: LAYOUT ===== -->
+  <div id="aplikasi" class="app-shell tersembunyi">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="logo-kecil"><svg class="ikon"><use href="#ic-box"/></svg></div>
+        <span class="sidebar-judul">Packing & Kirim</span>
+      </div>
+      <nav id="nav-sidebar" class="sidebar-nav">
+        <button type="button" id="nav-m1" class="nav-item aktif" data-menu="m1">
+          <svg class="ikon"><use href="#ic-dashboard"/></svg><span>Dashboard</span>
+        </button>
+        <button type="button" id="nav-m2" class="nav-item" data-menu="m2">
+          <svg class="ikon"><use href="#ic-box"/></svg><span>Packing</span>
+        </button>
+        <button type="button" id="nav-m3" class="nav-item" data-menu="m3">
+          <svg class="ikon"><use href="#ic-truck"/></svg><span>Keluar</span>
+        </button>
+        <button type="button" id="nav-m4" class="nav-item" data-menu="m4">
+          <svg class="ikon"><use href="#ic-clock"/></svg><span>CCTV & Log</span>
+        </button>
+        <button type="button" id="nav-m5" class="nav-item" data-menu="m5">
+          <svg class="ikon"><use href="#ic-report"/></svg><span>Laporan</span>
+        </button>
+        <button type="button" id="nav-m6" class="nav-item" data-menu="m6">
+          <svg class="ikon"><use href="#ic-list"/></svg><span>Ekspedisi</span>
+        </button>
+        <button type="button" id="nav-m7" class="nav-item" data-menu="m7">
+          <svg class="ikon"><use href="#ic-users"/></svg><span>Pengguna</span>
+        </button>
+        <button type="button" id="nav-m8" class="nav-item" data-menu="m8">
+          <svg class="ikon"><use href="#ic-settings"/></svg><span>Pengaturan</span>
+        </button>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="info-user">
+          <strong id="label-nama-user">-</strong>
+          <small id="label-role-user">-</small>
+        </div>
+        <button type="button" id="btn-keluar" class="tombol tombol-sekunder tombol-kecil" title="Keluar">
+          <svg class="ikon"><use href="#ic-logout"/></svg><span>Keluar</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="konten-utama">
+      <header class="topbar">
+        <div>
+          <h2 id="judul-halaman">Dashboard</h2>
+          <small id="subjudul-halaman" class="teks-redup">Ringkasan operasional harian</small>
+        </div>
+        <div class="topbar-aksi">
+          <button type="button" id="btn-muat-ulang" class="tombol tombol-sekunder tombol-kecil">
+            <svg class="ikon"><use href="#ic-refresh"/></svg><span>Muat Ulang</span>
+          </button>
+          <button type="button" id="btn-keluar-mobile" class="tombol tombol-sekunder tombol-kecil btn-keluar-mobile" title="Keluar">
+            <svg class="ikon"><use href="#ic-logout"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="area-halaman">
+        <!-- ===== BLOK: M1_DASHBOARD ===== -->
+        <section id="sec-m1" class="halaman">
+          <div id="dash-admin" class="tersembunyi">
+            <div class="grid-kartu-angka">
+              <div class="kartu kartu-angka"><span class="label-angka">Paket Hari Ini</span><strong id="kpi-hari-ini">0</strong></div>
+              <div class="kartu kartu-angka"><span class="label-angka">Sedang Dipacking</span><strong id="kpi-dipacking">0</strong></div>
+              <div class="kartu kartu-angka"><span class="label-angka">Selesai Packing</span><strong id="kpi-selesai">0</strong></div>
+              <div class="kartu kartu-angka"><span class="label-angka">Siap Dikirim</span><strong id="kpi-siap-kirim">0</strong></div>
+              <div class="kartu kartu-angka"><span class="label-angka">Sudah Diserahkan</span><strong id="kpi-diserahkan">0</strong></div>
+              <div class="kartu kartu-angka kartu-peringatan"><span class="label-angka">Paket Bermasalah</span><strong id="kpi-bermasalah">0</strong></div>
+              <div class="kartu kartu-angka"><span class="label-angka">Data Minimum</span><strong id="kpi-data-min">0</strong></div>
+            </div>
+            <div class="grid-dua" style="margin-top:16px">
+              <div class="kartu">
+                <h3 class="judul-kartu">Rekap Paket per Ekspedisi</h3>
+                <div class="wadah-grafik"><canvas id="grafik-ekspedisi"></canvas></div>
+              </div>
+              <div class="kartu">
+                <h3 class="judul-kartu">Produktivitas Staff Hari Ini</h3>
+                <div class="wadah-grafik"><canvas id="grafik-staff"></canvas></div>
+              </div>
+            </div>
+            <div class="kartu" style="margin-top:16px">
+              <h3 class="judul-kartu">Aktivitas Terbaru</h3>
+              <div class="tabel-wrap">
+                <table class="tabel" id="tabel-dash-aktivitas">
+                  <thead>
+                    <tr><th>Waktu (WIB)</th><th>Package ID</th><th>No. Pesanan</th><th>No. Resi</th><th>Aktivitas</th><th>Staff</th></tr>
+                  </thead>
+                  <tbody><tr><td colspan="6" class="kosong">Memuat...</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div id="dash-packing" class="tersembunyi">
+            <div class="grid-kartu-angka">
+              <div class="kartu kartu-angka"><span class="label-angka">Menunggu Packing</span><strong id="kpi-sp-menunggu">0</strong></div>
+              <div class="kartu kartu-angka"><span class="label-angka">Sedang Dipacking</span><strong id="kpi-sp-proses">0</strong></div>
+              <div class="kartu kartu-angka"><span class="label-angka">Selesai Hari Ini</span><strong id="kpi-sp-selesai">0</strong></div>
+            </div>
+            <div class="baris-aksi-cepat" style="margin:16px 0">
+              <button type="button" id="btn-cepat-scan" class="tombol tombol-utama">
+                <svg class="ikon"><use href="#ic-scan"/></svg><span>Scan Faktur / Barcode</span>
+              </button>
+              <button type="button" id="btn-cepat-manual" class="tombol tombol-sekunder">
+                <svg class="ikon"><use href="#ic-plus"/></svg><span>Input Manual / Fallback</span>
+              </button>
+            </div>
+            <div class="kartu">
+              <h3 class="judul-kartu">Pekerjaan & Riwayat Packing Saya</h3>
+              <div class="tabel-wrap">
+                <table class="tabel" id="tabel-dash-packing">
+                  <thead>
+                    <tr><th>Package ID</th><th>No. Pesanan</th><th>No. Resi</th><th>Status</th><th>Mulai</th><th>Selesai</th></tr>
+                  </thead>
+                  <tbody><tr><td colspan="6" class="kosong">Memuat...</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div id="dash-serah" class="tersembunyi">
+            <div class="grid-kartu-angka">
+              <div class="kartu kartu-angka"><span class="label-angka">Paket Siap Dikirim</span><strong id="kpi-st-siap">0</strong></div>
+              <div class="kartu kartu-angka"><span class="label-angka">Dalam Batch Aktif</span><strong id="kpi-st-batch">0</strong></div>
+              <div class="kartu kartu-angka"><span class="label-angka">Diserahkan Hari Ini</span><strong id="kpi-st-selesai">0</strong></div>
+            </div>
+            <div class="baris-aksi-cepat" style="margin:16px 0">
+              <button type="button" id="btn-cepat-serah" class="tombol tombol-utama">
+                <svg class="ikon"><use href="#ic-truck"/></svg><span>Mulai Serah Terima</span>
+              </button>
+            </div>
+            <div class="grid-dua">
+              <div class="kartu">
+                <h3 class="judul-kartu">Paket Siap Kirim per Ekspedisi</h3>
+                <div class="tabel-wrap">
+                  <table class="tabel" id="tabel-dash-st-eks">
+                    <thead><tr><th>Ekspedisi</th><th>Jumlah Paket</th></tr></thead>
+                    <tbody><tr><td colspan="2" class="kosong">Memuat...</td></tr></tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="kartu">
+                <h3 class="judul-kartu">Riwayat Batch Terbaru</h3>
+                <div class="tabel-wrap">
+                  <table class="tabel" id="tabel-dash-st-batch">
+                    <thead><tr><th>Batch ID</th><th>Ekspedisi</th><th>Total</th><th>Status</th></tr></thead>
+                    <tbody><tr><td colspan="4" class="kosong">Memuat...</td></tr></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+        <!-- ===== AKHIR BLOK: M1_DASHBOARD ===== -->
+
+        <!-- ===== BLOK: M2_PACKING ===== -->
+        <section id="sec-m2" class="halaman tersembunyi">
+          <div class="kartu">
+            <h3 class="judul-kartu">Identifikasi Pesanan</h3>
+            <div class="baris-cari-scan">
+              <input type="text" id="input-cari-pesanan" placeholder="Scan barcode / ketik nomor pesanan (UM/PO/Shopee) atau resi, lalu Enter...">
+              <button type="button" id="btn-scan-pesanan" class="tombol tombol-sekunder">
+                <svg class="ikon"><use href="#ic-scan"/></svg><span>Kamera</span>
+              </button>
+              <button type="button" id="btn-cari-pesanan" class="tombol tombol-utama">Cari</button>
+              <button type="button" id="btn-buka-fallback" class="tombol tombol-peringatan">Fallback Data Minimum</button>
+            </div>
+            <div id="hasil-cari-pesanan" class="panel-hasil tersembunyi">
+              <div class="info-grid">
+                <div><small>Nomor Pesanan</small><strong id="res-no-pesanan">-</strong></div>
+                <div><small>Nomor Resi</small><strong id="res-no-resi">-</strong></div>
+                <div><small>Ekspedisi</small><strong id="res-ekspedisi">-</strong></div>
+                <div><small>Total PC (Referensi)</small><strong id="res-total-pc">-</strong></div>
+                <div><small>Status Order Induk</small><strong id="res-status-induk">-</strong></div>
+              </div>
+              <div class="baris-aksi-panel">
+                <button type="button" id="btn-mulai-packing-baru" class="tombol tombol-utama">Mulai Packing</button>
+                <button type="button" id="btn-tambah-paket-order" class="tombol tombol-sekunder">
+                  <svg class="ikon"><use href="#ic-plus"/></svg><span>Tambah Paket</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="kartu">
+            <div class="kepala-kartu">
+              <h3 class="judul-kartu">Daftar Pekerjaan & Riwayat Packing</h3>
+              <div class="baris-filter">
+                <input type="text" id="filter-packing-cari" placeholder="Cari pesanan, resi, Package ID...">
+                <select id="filter-packing-status">
+                  <option value="">Semua Status</option>
+                  <option value="Menunggu Packing">Menunggu Packing</option>
+                  <option value="Sedang Dipacking">Sedang Dipacking</option>
+                  <option value="Siap Dikirim">Siap Dikirim</option>
+                  <option value="Dalam Proses Serah Terima">Dalam Proses Serah Terima</option>
+                  <option value="Sudah Diserahkan">Sudah Diserahkan</option>
+                  <option value="Bermasalah">Bermasalah</option>
+                  <option value="Dibatalkan">Dibatalkan</option>
+                </select>
+                <input type="date" id="filter-packing-tgl">
+              </div>
+            </div>
+            <div class="tabel-wrap">
+              <table class="tabel" id="tabel-packing">
+                <thead>
+                  <tr>
+                    <th>Package ID</th><th>No. Pesanan</th><th>No. Resi</th><th>Ekspedisi</th>
+                    <th>Total PC</th><th>Status</th><th>Staff</th><th>Mulai / Selesai</th><th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody><tr><td colspan="9" class="kosong">Memuat...</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+        <!-- ===== AKHIR BLOK: M2_PACKING ===== -->
+
+        <!-- ===== BLOK: M3_PAKET_KELUAR ===== -->
+        <section id="sec-m3" class="halaman tersembunyi">
+          <div class="grid-dua-asimetris">
+            <div class="kartu">
+              <h3 class="judul-kartu">Batch Serah Terima Aktif</h3>
+              <div class="baris-filter">
+                <select id="pilih-eks-batch">
+                  <option value="">-- Pilih Ekspedisi --</option>
+                </select>
+                <button type="button" id="btn-mulai-batch" class="tombol tombol-utama">Buat / Buka Batch</button>
+              </div>
+              <div id="panel-batch-aktif" class="panel-batch tersembunyi">
+                <div class="info-batch-bar">
+                  <div><small>Batch ID</small><strong id="batch-aktif-id">-</strong></div>
+                  <div><small>Ekspedisi</small><strong id="batch-aktif-eks">-</strong></div>
+                  <div><small>Total Discan</small><strong id="batch-aktif-total">0</strong></div>
+                </div>
+                <div class="baris-cari-scan">
+                  <input type="text" id="input-scan-resi-keluar" placeholder="Scan barcode resi atau ketik nomor resi lalu Enter...">
+                  <button type="button" id="btn-kamera-resi" class="tombol tombol-utama">
+                    <svg class="ikon"><use href="#ic-scan"/></svg><span>Scan Beruntun (Kamera)</span>
+                  </button>
+                  <button type="button" id="btn-tambah-resi-batch" class="tombol tombol-sekunder">Tambah</button>
+                </div>
+                <div class="tabel-wrap" style="margin:12px 0">
+                  <table class="tabel" id="tabel-batch-antrean">
+                    <thead><tr><th>Package ID</th><th>No. Pesanan</th><th>No. Resi</th><th>Waktu Scan</th></tr></thead>
+                    <tbody><tr><td colspan="4" class="kosong">Belum ada paket dalam batch ini.</td></tr></tbody>
+                  </table>
+                </div>
+                <div class="grup-input">
+                  <label for="catatan-batch">Catatan Batch (Opsional)</label>
+                  <input type="text" id="catatan-batch" placeholder="Contoh: Pickup kurir sore">
+                </div>
+                <div class="baris-aksi-panel">
+                  <button type="button" id="btn-konfirmasi-batch" class="tombol tombol-sukses">Konfirmasi Serah Terima</button>
+                  <button type="button" id="btn-batal-batch" class="tombol tombol-bahaya">Batalkan Batch</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="kartu">
+              <div class="kepala-kartu">
+                <h3 class="judul-kartu">Paket Siap Dikirim</h3>
+                <input type="text" id="filter-siap-cari" placeholder="Cari resi / pesanan...">
+              </div>
+              <div class="tabel-wrap">
+                <table class="tabel" id="tabel-siap-kirim">
+                  <thead><tr><th>Package ID</th><th>No. Pesanan</th><th>No. Resi</th><th>Ekspedisi</th></tr></thead>
+                  <tbody><tr><td colspan="4" class="kosong">Memuat...</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="kartu">
+            <div class="kepala-kartu">
+              <h3 class="judul-kartu">Riwayat Batch Serah Terima</h3>
+              <div class="baris-filter">
+                <input type="date" id="filter-batch-tgl">
+                <select id="filter-batch-eks"><option value="">Semua Ekspedisi</option></select>
+              </div>
+            </div>
+            <div class="tabel-wrap">
+              <table class="tabel" id="tabel-riwayat-batch">
+                <thead>
+                  <tr><th>Batch ID</th><th>Tanggal</th><th>Ekspedisi</th><th>Staff</th><th>Total Paket</th><th>Konfirmasi</th><th>Status</th><th>Aksi</th></tr>
+                </thead>
+                <tbody><tr><td colspan="8" class="kosong">Memuat...</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+        <!-- ===== AKHIR BLOK: M3_PAKET_KELUAR ===== -->
+
+        <!-- ===== BLOK: M4_CCTV_LOG ===== -->
+        <section id="sec-m4" class="halaman tersembunyi">
+          <div class="kartu">
+            <h3 class="judul-kartu">Penelusuran CCTV & Audit Aktivitas</h3>
+            <div class="grid-filter-cctv">
+              <input type="text" id="cctv-cari" placeholder="No. Pesanan / No. Resi / Package ID...">
+              <input type="text" id="cctv-staff" placeholder="Nama Staff...">
+              <input type="date" id="cctv-tgl">
+              <input type="time" id="cctv-jam-mulai" title="Jam Mulai">
+              <input type="time" id="cctv-jam-selesai" title="Jam Selesai">
+              <button type="button" id="btn-cari-cctv" class="tombol tombol-utama">Telusuri</button>
+            </div>
+          </div>
+
+          <div id="panel-linimasa" class="kartu tersembunyi">
+            <h3 class="judul-kartu">Linimasa Paket</h3>
+            <div id="daftar-linimasa" class="linimasa"></div>
+          </div>
+
+          <div class="kartu">
+            <h3 class="judul-kartu">Activity Log (Hanya-Tambah)</h3>
+            <div class="tabel-wrap">
+              <table class="tabel" id="tabel-activity-log">
+                <thead>
+                  <tr>
+                    <th>Waktu (WIB)</th><th>Package ID</th><th>No. Pesanan</th><th>No. Resi</th>
+                    <th>Aktivitas</th><th>Staff (Role)</th><th>Sebelum → Sesudah</th><th>Keterangan</th>
+                  </tr>
+                </thead>
+                <tbody><tr><td colspan="8" class="kosong">Memuat...</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+        <!-- ===== AKHIR BLOK: M4_CCTV_LOG ===== -->
+
+        <!-- ===== BLOK: M5_LAPORAN ===== -->
+        <section id="sec-m5" class="halaman tersembunyi">
+          <div class="kartu">
+            <div class="tab-bar" id="tab-laporan">
+              <button type="button" class="tab-btn aktif" data-lap="packing">Laporan Packing</button>
+              <button type="button" class="tab-btn" data-lap="keluar">Laporan Paket Keluar</button>
+              <button type="button" class="tab-btn" data-lap="prod-packing">Produktivitas Packing</button>
+              <button type="button" class="tab-btn" data-lap="prod-serah">Produktivitas Serah Terima</button>
+            </div>
+            <div class="baris-filter" style="margin-bottom:14px">
+              <input type="date" id="lap-tgl-mulai">
+              <input type="date" id="lap-tgl-selesai">
+              <select id="lap-eks"><option value="">Semua Ekspedisi</option></select>
+              <select id="lap-status">
+                <option value="">Semua Status</option>
+                <option value="Sedang Dipacking">Sedang Dipacking</option>
+                <option value="Siap Dikirim">Siap Dikirim</option>
+                <option value="Sudah Diserahkan">Sudah Diserahkan</option>
+                <option value="Bermasalah">Bermasalah</option>
+                <option value="Dibatalkan">Dibatalkan</option>
+              </select>
+              <button type="button" id="btn-muat-laporan" class="tombol tombol-utama">Tampilkan</button>
+              <button type="button" id="btn-ekspor-csv" class="tombol tombol-sekunder">
+                <svg class="ikon"><use href="#ic-download"/></svg><span>Ekspor CSV</span>
+              </button>
+            </div>
+            <div class="tabel-wrap">
+              <table class="tabel" id="tabel-laporan">
+                <thead id="thead-laporan"></thead>
+                <tbody id="tbody-laporan"><tr><td class="kosong">Pilih filter lalu klik Tampilkan.</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+        <!-- ===== AKHIR BLOK: M5_LAPORAN ===== -->
+
+        <!-- ===== BLOK: M6_EKSPEDISI ===== -->
+        <section id="sec-m6" class="halaman tersembunyi">
+          <div class="kartu">
+            <div class="kepala-kartu">
+              <h3 class="judul-kartu">Master Ekspedisi</h3>
+              <div class="baris-filter">
+                <input type="text" id="filter-eks-cari" placeholder="Cari kode atau nama ekspedisi...">
+                <button type="button" id="btn-tambah-eks" class="tombol tombol-utama">
+                  <svg class="ikon"><use href="#ic-plus"/></svg><span>Tambah Ekspedisi</span>
+                </button>
+              </div>
+            </div>
+            <div class="tabel-wrap">
+              <table class="tabel" id="tabel-ekspedisi">
+                <thead><tr><th>ID</th><th>Kode</th><th>Nama Ekspedisi</th><th>Status</th><th>Aksi</th></tr></thead>
+                <tbody><tr><td colspan="5" class="kosong">Memuat...</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+        <!-- ===== AKHIR BLOK: M6_EKSPEDISI ===== -->
+
+        <!-- ===== BLOK: M7_PENGGUNA ===== -->
+        <section id="sec-m7" class="halaman tersembunyi">
+          <div class="kartu">
+            <div class="kepala-kartu">
+              <h3 class="judul-kartu">Manajemen Pengguna</h3>
+              <div class="baris-filter">
+                <input type="text" id="filter-user-cari" placeholder="Cari username / nama...">
+                <select id="filter-user-role">
+                  <option value="">Semua Role</option>
+                  <option value="Owner">Owner</option>
+                  <option value="Supervisor">Supervisor</option>
+                  <option value="StaffPacking">StaffPacking</option>
+                  <option value="StaffSerahTerima">StaffSerahTerima</option>
+                </select>
+                <button type="button" id="btn-tambah-user" class="tombol tombol-utama">
+                  <svg class="ikon"><use href="#ic-plus"/></svg><span>Tambah Pengguna</span>
+                </button>
+              </div>
+            </div>
+            <div class="tabel-wrap">
+              <table class="tabel" id="tabel-pengguna">
+                <thead><tr><th>ID</th><th>Username</th><th>Nama Lengkap</th><th>Role</th><th>Status</th><th>Aksi</th></tr></thead>
+                <tbody><tr><td colspan="6" class="kosong">Memuat...</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+        <!-- ===== AKHIR BLOK: M7_PENGGUNA ===== -->
+
+        <!-- ===== BLOK: M8_PENGATURAN ===== -->
+        <section id="sec-m8" class="halaman tersembunyi">
+          <div class="kartu">
+            <h3 class="judul-kartu">Pengaturan Sumber Data Pesanan & Pemetaan Kolom</h3>
+            <p class="teks-redup" style="margin-bottom:14px">Tab sumber data hanya dibaca oleh aplikasi dan tidak pernah diubah.</p>
+            <form id="form-pengaturan" class="grid-dua">
+              <div class="grup-input">
+                <label for="set-NamaSheetSumber">Nama Tab Sumber</label>
+                <input type="text" id="set-NamaSheetSumber" required>
+              </div>
+              <div class="grup-input">
+                <label for="set-KolomNomorPesanan">Nama Kolom Nomor Pesanan</label>
+                <input type="text" id="set-KolomNomorPesanan" required>
+              </div>
+              <div class="grup-input">
+                <label for="set-KolomNomorFaktur">Nama Kolom Nomor Faktur</label>
+                <input type="text" id="set-KolomNomorFaktur">
+              </div>
+              <div class="grup-input">
+                <label for="set-KolomNamaPenerima">Nama Kolom Nama Penerima</label>
+                <input type="text" id="set-KolomNamaPenerima">
+              </div>
+              <div class="grup-input">
+                <label for="set-KolomEkspedisi">Nama Kolom Ekspedisi</label>
+                <input type="text" id="set-KolomEkspedisi">
+              </div>
+              <div class="grup-input">
+                <label for="set-KolomNomorResi">Nama Kolom Nomor Resi</label>
+                <input type="text" id="set-KolomNomorResi">
+              </div>
+              <div class="grup-input">
+                <label for="set-KolomTotalPC">Nama Kolom Total PC</label>
+                <input type="text" id="set-KolomTotalPC">
+              </div>
+              <div class="baris-aksi-panel span-dua">
+                <button type="submit" id="btn-simpan-pengaturan" class="tombol tombol-utama">Simpan Pengaturan</button>
+                <button type="button" id="btn-uji-sumber" class="tombol tombol-sekunder">Uji Pembacaan Tab Sumber</button>
+              </div>
+            </form>
+            <div id="hasil-uji-sumber" class="kotak-info tersembunyi"></div>
+          </div>
+        </section>
+        <!-- ===== AKHIR BLOK: M8_PENGATURAN ===== -->
+      </div>
+    </main>
+  </div>
+  <!-- ===== AKHIR BLOK: LAYOUT ===== -->
+
+  <!-- ===== BLOK: MODAL ===== -->
+  <div id="modal-fallback" class="modal-overlay tersembunyi">
+    <div class="modal-kotak">
+      <div class="modal-header">
+        <h3>Fallback Data Minimum</h3>
+        <button type="button" class="tombol-tutup" data-tutup="modal-fallback">&times;</button>
+      </div>
+      <div id="fb-info-deteksi" class="kotak-info tersembunyi" style="margin-top:0;margin-bottom:14px"></div>
+      <form id="form-fallback">
+        <div class="grup-input">
+          <label for="fb-no-pesanan">Nomor Pesanan * (UM / PO / Shopee)</label>
+          <div class="input-dengan-aksi">
+            <input type="text" id="fb-no-pesanan" placeholder="Scan atau ketik nomor pesanan..." required>
+            <button type="button" id="btn-cam-fb-pesanan" class="tombol tombol-sekunder tombol-ikon" title="Scan Kamera">
+              <svg class="ikon"><use href="#ic-scan"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="grup-input">
+          <label for="fb-no-resi">Nomor Resi *</label>
+          <div class="input-dengan-aksi">
+            <input type="text" id="fb-no-resi" placeholder="Scan atau ketik nomor resi..." required>
+            <button type="button" id="btn-cam-fb-resi" class="tombol tombol-sekunder tombol-ikon" title="Scan Kamera">
+              <svg class="ikon"><use href="#ic-scan"/></svg>
+            </button>
+          </div>
+          <small id="fb-deteksi-eks" class="teks-redup"></small>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="tombol tombol-sekunder" data-tutup="modal-fallback">Batal</button>
+          <button type="submit" id="btn-simpan-fallback" class="tombol tombol-utama">Mulai Packing (Fallback)</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-tambah-paket" class="modal-overlay tersembunyi">
+    <div class="modal-kotak">
+      <div class="modal-header">
+        <h3>Tambah Paket untuk Pesanan</h3>
+        <button type="button" class="tombol-tutup" data-tutup="modal-tambah-paket">&times;</button>
+      </div>
+      <form id="form-tambah-paket">
+        <div class="grup-input">
+          <label for="tp-no-pesanan">Nomor Pesanan Induk</label>
+          <input type="text" id="tp-no-pesanan" readonly>
+        </div>
+        <div class="grup-input">
+          <label for="tp-no-resi">Nomor Resi Paket Baru *</label>
+          <div class="input-dengan-aksi">
+            <input type="text" id="tp-no-resi" placeholder="Scan atau ketik resi paket baru..." required>
+            <button type="button" id="btn-cam-tp-resi" class="tombol tombol-sekunder tombol-ikon" title="Scan Kamera">
+              <svg class="ikon"><use href="#ic-scan"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="tombol tombol-sekunder" data-tutup="modal-tambah-paket">Batal</button>
+          <button type="submit" id="btn-simpan-paket-baru" class="tombol tombol-utama">Buat & Mulai Packing</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-koreksi" class="modal-overlay tersembunyi">
+    <div class="modal-kotak">
+      <div class="modal-header">
+        <h3>Koreksi Data Packing</h3>
+        <button type="button" class="tombol-tutup" data-tutup="modal-koreksi">&times;</button>
+      </div>
+      <form id="form-koreksi">
+        <input type="hidden" id="kor-id">
+        <div class="grup-input">
+          <label for="kor-resi">Nomor Resi</label>
+          <input type="text" id="kor-resi" required>
+        </div>
+        <div class="grup-input">
+          <label for="kor-ekspedisi">Ekspedisi</label>
+          <input type="text" id="kor-ekspedisi">
+        </div>
+        <div class="grup-input">
+          <label for="kor-status">Status Packing</label>
+          <select id="kor-status">
+            <option value="Menunggu Packing">Menunggu Packing</option>
+            <option value="Sedang Dipacking">Sedang Dipacking</option>
+            <option value="Siap Dikirim">Siap Dikirim</option>
+            <option value="Bermasalah">Bermasalah</option>
+            <option value="Dibatalkan">Dibatalkan</option>
+          </select>
+        </div>
+        <div class="grup-input">
+          <label for="kor-alasan">Alasan Koreksi *</label>
+          <textarea id="kor-alasan" rows="3" required></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="tombol tombol-sekunder" data-tutup="modal-koreksi">Batal</button>
+          <button type="submit" id="btn-simpan-koreksi" class="tombol tombol-utama">Simpan Koreksi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-detail-batch" class="modal-overlay tersembunyi">
+    <div class="modal-kotak modal-lebar">
+      <div class="modal-header">
+        <h3 id="judul-detail-batch">Detail Batch</h3>
+        <button type="button" class="tombol-tutup" data-tutup="modal-detail-batch">&times;</button>
+      </div>
+      <div class="tabel-wrap">
+        <table class="tabel" id="tabel-detail-batch">
+          <thead><tr><th>Package ID</th><th>No. Pesanan</th><th>No. Resi</th><th>Waktu Scan</th><th>Waktu Konfirmasi</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="tombol tombol-sekunder" data-tutup="modal-detail-batch">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-ekspedisi" class="modal-overlay tersembunyi">
+    <div class="modal-kotak">
+      <div class="modal-header">
+        <h3 id="judul-modal-eks">Tambah Ekspedisi</h3>
+        <button type="button" class="tombol-tutup" data-tutup="modal-ekspedisi">&times;</button>
+      </div>
+      <form id="form-ekspedisi">
+        <input type="hidden" id="eks-id">
+        <div class="grup-input">
+          <label for="eks-kode">Kode Ekspedisi *</label>
+          <input type="text" id="eks-kode" required>
+        </div>
+        <div class="grup-input">
+          <label for="eks-nama">Nama Ekspedisi *</label>
+          <input type="text" id="eks-nama" required>
+        </div>
+        <div class="grup-input">
+          <label for="eks-status">Status</label>
+          <select id="eks-status">
+            <option value="Aktif">Aktif</option>
+            <option value="Nonaktif">Nonaktif</option>
+          </select>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="tombol tombol-sekunder" data-tutup="modal-ekspedisi">Batal</button>
+          <button type="submit" id="btn-simpan-eks" class="tombol tombol-utama">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-pengguna" class="modal-overlay tersembunyi">
+    <div class="modal-kotak">
+      <div class="modal-header">
+        <h3 id="judul-modal-user">Tambah Pengguna</h3>
+        <button type="button" class="tombol-tutup" data-tutup="modal-pengguna">&times;</button>
+      </div>
+      <form id="form-pengguna">
+        <input type="hidden" id="user-id">
+        <div class="grup-input">
+          <label for="user-username">Username *</label>
+          <input type="text" id="user-username" required>
+        </div>
+        <div class="grup-input">
+          <label for="user-nama">Nama Lengkap *</label>
+          <input type="text" id="user-nama" required>
+        </div>
+        <div class="grup-input">
+          <label for="user-role">Role *</label>
+          <select id="user-role" required>
+            <option value="Owner">Owner</option>
+            <option value="Supervisor">Supervisor</option>
+            <option value="StaffPacking">StaffPacking</option>
+            <option value="StaffSerahTerima">StaffSerahTerima</option>
+          </select>
+        </div>
+        <div class="grup-input">
+          <label for="user-password">Password (kosongkan jika tidak ubah)</label>
+          <input type="password" id="user-password">
+        </div>
+        <div class="grup-input">
+          <label for="user-status">Status</label>
+          <select id="user-status">
+            <option value="Aktif">Aktif</option>
+            <option value="Nonaktif">Nonaktif</option>
+          </select>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="tombol tombol-sekunder" data-tutup="modal-pengguna">Batal</button>
+          <button type="submit" id="btn-simpan-user" class="tombol tombol-utama">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-kamera" class="modal-overlay tersembunyi">
+    <div class="modal-kotak">
+      <div class="modal-header">
+        <h3 id="judul-modal-kamera">Scan Barcode Kamera</h3>
+        <button type="button" class="tombol-tutup" id="btn-tutup-kamera">&times;</button>
+      </div>
+      <div class="kamera-wrap">
+        <div id="kamera-banner-batch" class="kamera-banner tersembunyi">
+          <span id="kamera-batch-label">Batch Aktif</span>
+          <span>Total Discan: <strong id="kamera-batch-count">0</strong></span>
+        </div>
+        <div id="reader-kamera"></div>
+        <p id="status-kamera" class="teks-redup">Arahkan kamera ke barcode...</p>
+        <div id="kamera-log-batch" class="kamera-log tersembunyi"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="tombol tombol-sekunder" id="btn-batal-kamera">Tutup</button>
+        <button type="button" class="tombol tombol-sukses tersembunyi" id="btn-selesai-scan-batch">Selesai & Konfirmasi</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-konfirmasi" class="modal-overlay tersembunyi">
+    <div class="modal-kotak modal-kecil">
+      <div class="modal-header">
+        <h3 id="konf-judul">Konfirmasi</h3>
+        <button type="button" class="tombol-tutup" data-tutup="modal-konfirmasi">&times;</button>
+      </div>
+      <p id="konf-pesan"></p>
+      <div class="modal-footer">
+        <button type="button" class="tombol tombol-sekunder" data-tutup="modal-konfirmasi">Batal</button>
+        <button type="button" id="btn-konf-ya" class="tombol tombol-utama">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+  <!-- ===== AKHIR BLOK: MODAL ===== -->
+
+  <script>
+    // ===== BLOK: SCRIPT_CORE =====
+    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbzW3mXHmArlm8GnwIqTMq2g-LsTX1O1rZf_yma22R65tb9V8YXuDJ7Qso-WgW0RnBg/exec';
+
+    const STATE = {
+      token: sessionStorage.getItem('token') || '',
+      user: null,
+      menuAktif: 'm1',
+      ekspedisi: [],
+      cacheMenu: {},
+      packingRows: [],
+      pesananDitemukan: null,
+      paketKeluar: { siapKirim: [], batchAktif: null, antreanBatch: [], riwayatBatch: [] },
+      laporanJenis: 'packing',
+      laporanData: [],
+      chartLoaded: false,
+      charts: {},
+      kamera: { instance: null, mode: 'single', callback: null, lastCode: '', lastTime: 0, busy: false }
+    };
+
+    const AKSES_MENU = {
+      Owner: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8'],
+      Supervisor: ['m1', 'm2', 'm3', 'm4', 'm5'],
+      StaffPacking: ['m1', 'm2'],
+      StaffSerahTerima: ['m1', 'm3']
+    };
+
+    const JUDUL_MENU = {
+      m1: ['Dashboard', 'Ringkasan operasional harian'],
+      m2: ['Proses Packing', 'Scan faktur, pemisahan paket, dan fallback data minimum'],
+      m3: ['Paket Keluar', 'Scan beruntun resi dan konfirmasi batch ekspedisi'],
+      m4: ['Penelusuran CCTV & Log', 'Kronologi aktivitas hingga detik (WIB)'],
+      m5: ['Laporan', 'Rekapitulasi packing, paket keluar, dan produktivitas'],
+      m6: ['Master Ekspedisi', 'Kelola daftar ekspedisi pengiriman'],
+      m7: ['Manajemen Pengguna', 'Kelola akun dan hak akses role'],
+      m8: ['Pengaturan', 'Pemetaan kolom tab sumber Pesanan']
+    };
+
+    function esc(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function toast(pesan, tipe = 'info') {
+      const box = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = 'toast toast-' + tipe;
+      el.textContent = pesan;
+      box.appendChild(el);
+      setTimeout(() => { el.remove(); }, 3500);
+    }
+
+    function bunyiBeep(sukses) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = sukses ? 'sine' : 'sawtooth';
+        osc.frequency.value = sukses ? 880 : 260;
+        gain.gain.value = 0.12;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        setTimeout(() => { osc.stop(); ctx.close(); }, sukses ? 120 : 260);
+      } catch (e) {}
+    }
+
+    async function panggil(namaFungsi, ...args) {
+      const payloadArgs = namaFungsi === 'login' ? args : [STATE.token, ...args];
+      try {
+        const res = await fetch(GAS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ aksi: namaFungsi, args: payloadArgs })
+        });
+        const data = await res.json();
+        if (!data.ok && /Sesi berakhir/i.test(data.pesan || '')) {
+          sessionStorage.removeItem('token');
+          STATE.token = '';
+          location.reload();
+        }
+        return data;
+      } catch (err) {
+        return { ok: false, pesan: 'Gagal terhubung ke server: ' + err.message };
+      }
+    }
+
+    function badgeStatus(st) {
+      const s = String(st || '');
+      let cls = 'badge-abu';
+      if (s === 'Sudah Diserahkan' || s === 'Aktif') cls = 'badge-hijau';
+      else if (s === 'Siap Dikirim' || s === 'Sedang Dipacking' || s === 'Dalam Proses Serah Terima') cls = 'badge-biru';
+      else if (s === 'Bermasalah' || s === 'DATA MINIMUM' || s === 'Draft') cls = 'badge-kuning';
+      else if (s === 'Dibatalkan' || s === 'Nonaktif') cls = 'badge-merah';
+      return `<span class="badge ${cls}">${esc(s)}</span>`;
+    }
+
+    function bukaModal(id) { document.getElementById(id).classList.remove('tersembunyi'); }
+    function tutupModal(id) { document.getElementById(id).classList.add('tersembunyi'); }
+
+    document.querySelectorAll('[data-tutup]').forEach(btn => {
+      btn.addEventListener('click', () => tutupModal(btn.dataset.tutup));
+    });
+
+    let _konfCallback = null;
+    function konfirmasi(judul, pesan, onYa) {
+      document.getElementById('konf-judul').textContent = judul;
+      document.getElementById('konf-pesan').textContent = pesan;
+      _konfCallback = onYa;
+      bukaModal('modal-konfirmasi');
+    }
+    document.getElementById('btn-konf-ya').addEventListener('click', () => {
+      tutupModal('modal-konfirmasi');
+      if (_konfCallback) _konfCallback();
+    });
+
+    function deteksiJenisKode(kode) {
+      const k = String(kode || '').trim();
+      const polaInternal = /^(UM|PO)\.\d{6}\.[A-Z0-9]{2,}$/i;
+      const polaShopee = /^2\d(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])[A-Z0-9]{7,12}$/i;
+      if (polaInternal.test(k)) return { jenis: 'PESANAN', label: 'Nomor Pesanan Internal (' + k.slice(0, 2).toUpperCase() + ')' };
+      if (polaShopee.test(k)) return { jenis: 'PESANAN', label: 'Nomor Pesanan Shopee' };
+      return { jenis: 'RESI', label: 'Nomor Resi Ekspedisi' };
+    }
+
+    function deteksiEkspedisiDariResi(resi) {
+      const r = String(resi || '').trim().toUpperCase();
+      if (!r) return '';
+      if (/^SPXID\d+/i.test(r)) return 'SPX';
+      if (/^11LP\d{10,}$/i.test(r)) return 'LION PARCEL';
+      if (/^EM\.[A-Z0-9]+-\d{8}-/i.test(r)) return 'PAXEL';
+      if (/^(DPKEC\d+|CSS\d+|CM\d{9,})$/i.test(r)) return 'JNE';
+      if (/^(JD\d{10}|JP\d{10}|JX\d{10})$/i.test(r)) return 'JNT';
+      if (/^(P2\d[A-Z0-9]{11}|2\dEVP\d+)$/i.test(r)) return 'POS';
+      if (/^[A-Z0-9]{8}$/i.test(r)) return 'WAHANA';
+      return '';
+    }
+
+    function isiDropdownEkspedisi() {
+      const aktif = STATE.ekspedisi.map(e => e.NamaEkspedisi);
+      ['pilih-eks-batch', 'filter-batch-eks', 'lap-eks'].forEach((id, i) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const val = el.value;
+        el.innerHTML = `<option value="">${i === 0 ? '-- Pilih Ekspedisi --' : 'Semua Ekspedisi'}</option>` +
+          aktif.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+        el.value = val;
+      });
+    }
+
+    async function muatChartJs() {
+      if (STATE.chartLoaded || window.Chart) { STATE.chartLoaded = true; return; }
+      await new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js';
+        s.onload = () => { STATE.chartLoaded = true; resolve(); };
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
+    // ===== AKHIR BLOK: SCRIPT_CORE =====
+
+    // ===== BLOK: SCRIPT_KAMERA =====
+    async function bukaKamera(mode, callback) {
+      STATE.kamera.mode = mode;
+      STATE.kamera.callback = callback;
+      STATE.kamera.lastCode = '';
+      STATE.kamera.lastTime = 0;
+      STATE.kamera.busy = false;
+
+      const isBatch = mode === 'batch';
+      document.getElementById('judul-modal-kamera').textContent = isBatch ? 'Scan Beruntun Paket Keluar' : 'Scan Barcode Kamera';
+      document.getElementById('kamera-banner-batch').classList.toggle('tersembunyi', !isBatch);
+      document.getElementById('kamera-log-batch').classList.toggle('tersembunyi', !isBatch);
+      document.getElementById('btn-selesai-scan-batch').classList.toggle('tersembunyi', !isBatch);
+      document.getElementById('kamera-log-batch').innerHTML = '';
+      if (isBatch && STATE.paketKeluar.batchAktif) {
+        document.getElementById('kamera-batch-label').textContent =
+          STATE.paketKeluar.batchAktif.ID + ' (' + STATE.paketKeluar.batchAktif.Ekspedisi + ')';
+        document.getElementById('kamera-batch-count').textContent = STATE.paketKeluar.antreanBatch.length;
+      }
+
+      document.getElementById('status-kamera').textContent = 'Membuka kamera belakang...';
+      bukaModal('modal-kamera');
+
+      if (!window.Html5Qrcode) {
+        document.getElementById('status-kamera').textContent = 'Pustaka scanner belum siap. Muat ulang halaman.';
+        return;
+      }
+      try {
+        await tutupKamera(false);
+        const scanner = new Html5Qrcode('reader-kamera');
+        STATE.kamera.instance = scanner;
+        await scanner.start(
+          { facingMode: 'environment' },
+          { fps: 10, qrbox: { width: 250, height: 140 } },
+          async (decodedText) => {
+            const now = Date.now();
+            const code = String(decodedText || '').trim();
+            if (!code || STATE.kamera.busy) return;
+            if (code === STATE.kamera.lastCode && now - STATE.kamera.lastTime < 2000) return;
+            STATE.kamera.lastCode = code;
+            STATE.kamera.lastTime = now;
+
+            if (STATE.kamera.mode === 'single') {
+              bunyiBeep(true);
+              await tutupKamera(true);
+              if (STATE.kamera.callback) STATE.kamera.callback(code);
+            } else {
+              STATE.kamera.busy = true;
+              document.getElementById('status-kamera').textContent = 'Memproses: ' + code + '...';
+              await STATE.kamera.callback(code);
+              STATE.kamera.busy = false;
+              document.getElementById('status-kamera').textContent = 'Siap scan resi berikutnya...';
+            }
+          },
+          () => {}
+        );
+        document.getElementById('status-kamera').textContent = isBatch
+          ? 'Arahkan kamera ke barcode resi satu per satu...'
+          : 'Arahkan kamera ke barcode faktur / pesanan / resi...';
+      } catch (err) {
+        document.getElementById('status-kamera').textContent =
+          'Gagal membuka kamera: ' + (err.message || err) + '. Pastikan izin kamera diizinkan di browser.';
+      }
+    }
+
+    async function tutupKamera(tutupPopup = true) {
+      if (STATE.kamera.instance) {
+        try {
+          if (STATE.kamera.instance.isScanning) await STATE.kamera.instance.stop();
+          await STATE.kamera.instance.clear();
+        } catch (e) {}
+        STATE.kamera.instance = null;
+      }
+      if (tutupPopup) tutupModal('modal-kamera');
+    }
+
+    document.getElementById('btn-tutup-kamera').addEventListener('click', () => tutupKamera(true));
+    document.getElementById('btn-batal-kamera').addEventListener('click', () => tutupKamera(true));
+    document.getElementById('btn-selesai-scan-batch').addEventListener('click', async () => {
+      await tutupKamera(true);
+      if (STATE.paketKeluar.antreanBatch.length === 0) {
+        return toast('Belum ada paket yang discan dalam batch ini.', 'peringatan');
+      }
+      document.getElementById('btn-konfirmasi-batch').click();
+    });
+    // ===== AKHIR BLOK: SCRIPT_KAMERA =====
+
+    // ===== BLOK: SCRIPT_AUTH_NAV =====
+    document.getElementById('form-login').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('btn-login');
+      const u = document.getElementById('login-username').value.trim();
+      const p = document.getElementById('login-password').value;
+      btn.disabled = true; btn.textContent = 'Memeriksa...';
+      const r = await panggil('login', u, p);
+      btn.disabled = false; btn.textContent = 'Masuk';
+      if (!r.ok) return toast(r.pesan, 'error');
+      STATE.token = r.data.token;
+      STATE.user = r.data.user;
+      sessionStorage.setItem('token', STATE.token);
+      masukAplikasi();
+    });
+
+    async function keluarAplikasi() {
+      await panggil('logout');
+      sessionStorage.removeItem('token');
+      STATE.token = '';
+      STATE.user = null;
+      STATE.cacheMenu = {};
+      document.getElementById('aplikasi').classList.add('tersembunyi');
+      document.getElementById('halaman-login').classList.remove('tersembunyi');
+      document.getElementById('form-login').reset();
+    }
+    document.getElementById('btn-keluar').addEventListener('click', keluarAplikasi);
+    document.getElementById('btn-keluar-mobile').addEventListener('click', keluarAplikasi);
+
+    async function masukAplikasi() {
+      document.getElementById('halaman-login').classList.add('tersembunyi');
+      document.getElementById('aplikasi').classList.remove('tersembunyi');
+      const r = await panggil('muatAwal');
+      if (!r.ok) {
+        toast(r.pesan, 'error');
+        keluarAplikasi();
+        return;
+      }
+      STATE.user = r.data.user;
+      STATE.ekspedisi = r.data.ekspedisi || [];
+      document.getElementById('label-nama-user').textContent = STATE.user.NamaLengkap;
+      document.getElementById('label-role-user').textContent = STATE.user.Role;
+
+      const boleh = AKSES_MENU[STATE.user.Role] || ['m1'];
+      document.querySelectorAll('#nav-sidebar .nav-item').forEach(btn => {
+        btn.classList.toggle('tersembunyi', !boleh.includes(btn.dataset.menu));
+      });
+      isiDropdownEkspedisi();
+      STATE.cacheMenu.m1 = true;
+      renderDashboard(r.data.dashboard);
+      bukaMenu('m1', false);
+    }
+
+    function bukaMenu(kode, muatJikaBelum = true) {
+      STATE.menuAktif = kode;
+      document.querySelectorAll('.halaman').forEach(s => s.classList.add('tersembunyi'));
+      document.getElementById('sec-' + kode).classList.remove('tersembunyi');
+      document.querySelectorAll('#nav-sidebar .nav-item').forEach(b => {
+        b.classList.toggle('aktif', b.dataset.menu === kode);
+      });
+      const j = JUDUL_MENU[kode] || ['Aplikasi', ''];
+      document.getElementById('judul-halaman').textContent = j[0];
+      document.getElementById('subjudul-halaman').textContent = j[1];
+      if (muatJikaBelum && !STATE.cacheMenu[kode]) muatMenu(kode);
+    }
+
+    document.querySelectorAll('#nav-sidebar .nav-item').forEach(btn => {
+      btn.addEventListener('click', () => bukaMenu(btn.dataset.menu, true));
+    });
+
+    document.getElementById('btn-muat-ulang').addEventListener('click', () => {
+      delete STATE.cacheMenu[STATE.menuAktif];
+      muatMenu(STATE.menuAktif);
+    });
+
+    async function muatMenu(kode) {
+      STATE.cacheMenu[kode] = true;
+      if (kode === 'm1') {
+        const r = await panggil('muatDashboard');
+        if (r.ok) renderDashboard(r.data); else toast(r.pesan, 'error');
+      } else if (kode === 'm2') {
+        await loadPacking();
+      } else if (kode === 'm3') {
+        await loadPaketKeluar();
+      } else if (kode === 'm4') {
+        await loadCctvLog();
+      } else if (kode === 'm5') {
+        await loadLaporan();
+      } else if (kode === 'm6') {
+        await loadEkspedisi();
+      } else if (kode === 'm7') {
+        await loadPengguna();
+      } else if (kode === 'm8') {
+        await loadPengaturan();
+      }
+    }
+    // ===== AKHIR BLOK: SCRIPT_AUTH_NAV =====
+
+    // ===== BLOK: SCRIPT_M1 =====
+    async function renderDashboard(d) {
+      const role = STATE.user.Role;
+      document.getElementById('dash-admin').classList.add('tersembunyi');
+      document.getElementById('dash-packing').classList.add('tersembunyi');
+      document.getElementById('dash-serah').classList.add('tersembunyi');
+
+      if (role === 'StaffPacking') {
+        document.getElementById('dash-packing').classList.remove('tersembunyi');
+        document.getElementById('kpi-sp-menunggu').textContent = d.menunggu || 0;
+        document.getElementById('kpi-sp-proses').textContent = d.proses || 0;
+        document.getElementById('kpi-sp-selesai').textContent = d.selesaiHariIni || 0;
+        const tb = document.querySelector('#tabel-dash-packing tbody');
+        const list = d.daftar || [];
+        tb.innerHTML = list.length ? list.map(r => `
+          <tr>
+            <td><strong>${esc(r.PackageID)}</strong></td>
+            <td>${esc(r.NomorPesanan)}</td>
+            <td>${esc(r.NomorResi)}</td>
+            <td>${badgeStatus(r.StatusPacking)}</td>
+            <td>${esc(r.PackingStartedAt || '-')}</td>
+            <td>${esc(r.PackingCompletedAt || '-')}</td>
+          </tr>`).join('') : '<tr><td colspan="6" class="kosong">Belum ada pekerjaan packing.</td></tr>';
+        return;
+      }
+
+      if (role === 'StaffSerahTerima') {
+        document.getElementById('dash-serah').classList.remove('tersembunyi');
+        document.getElementById('kpi-st-siap').textContent = d.siap || 0;
+        document.getElementById('kpi-st-batch').textContent = d.dalamBatch || 0;
+        document.getElementById('kpi-st-selesai').textContent = d.selesaiHariIni || 0;
+        const tbE = document.querySelector('#tabel-dash-st-eks tbody');
+        const pe = d.perEkspedisi || [];
+        tbE.innerHTML = pe.length ? pe.map(x => `<tr><td>${esc(x.ekspedisi)}</td><td><strong>${esc(x.jumlah)}</strong></td></tr>`).join('')
+          : '<tr><td colspan="2" class="kosong">Tidak ada paket siap kirim.</td></tr>';
+        const tbB = document.querySelector('#tabel-dash-st-batch tbody');
+        const rb = d.riwayatBatch || [];
+        tbB.innerHTML = rb.length ? rb.map(b => `<tr><td>${esc(b.ID)}</td><td>${esc(b.Ekspedisi)}</td><td>${esc(b.TotalPaket)}</td><td>${badgeStatus(b.StatusBatch)}</td></tr>`).join('')
+          : '<tr><td colspan="4" class="kosong">Belum ada batch.</td></tr>';
+        return;
+      }
+
+      document.getElementById('dash-admin').classList.remove('tersembunyi');
+      document.getElementById('kpi-hari-ini').textContent = d.hariIni || 0;
+      document.getElementById('kpi-dipacking').textContent = d.dipacking || 0;
+      document.getElementById('kpi-selesai').textContent = d.selesai || 0;
+      document.getElementById('kpi-siap-kirim').textContent = d.siapKirim || 0;
+      document.getElementById('kpi-diserahkan').textContent = d.diserahkan || 0;
+      document.getElementById('kpi-bermasalah').textContent = d.bermasalah || 0;
+      document.getElementById('kpi-data-min').textContent = d.dataMin || 0;
+
+      const tbA = document.querySelector('#tabel-dash-aktivitas tbody');
+      const acts = d.aktivitasTerbaru || [];
+      tbA.innerHTML = acts.length ? acts.map(a => `
+        <tr>
+          <td>${esc(a.Dibuat)}</td>
+          <td>${esc(a.PackageID)}</td>
+          <td>${esc(a.NomorPesanan)}</td>
+          <td>${esc(a.NomorResi)}</td>
+          <td>${badgeStatus(a.JenisAktivitas)}</td>
+          <td>${esc(a.NamaStaff)}</td>
+        </tr>`).join('') : '<tr><td colspan="6" class="kosong">Belum ada aktivitas.</td></tr>';
+
+      try {
+        await muatChartJs();
+        gambarGrafik('grafik-ekspedisi', 'bar', d.grafikEkspedisi || {}, '#2563EB');
+        gambarGrafik('grafik-staff', 'bar', d.grafikStaff || {}, '#16A34A');
+      } catch (e) {}
+    }
+
+    function gambarGrafik(canvasId, type, objData, color) {
+      if (STATE.charts[canvasId]) STATE.charts[canvasId].destroy();
+      const labels = Object.keys(objData);
+      const values = labels.map(k => objData[k]);
+      const ctx = document.getElementById(canvasId).getContext('2d');
+      STATE.charts[canvasId] = new Chart(ctx, {
+        type,
+        data: { labels: labels.length ? labels : ['Belum ada data'], datasets: [{ data: values.length ? values : [0], backgroundColor: color, borderRadius: 6 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+      });
+    }
+
+    document.getElementById('btn-cepat-scan').addEventListener('click', () => {
+      bukaMenu('m2', true);
+      setTimeout(() => document.getElementById('btn-scan-pesanan').click(), 150);
+    });
+    document.getElementById('btn-cepat-manual').addEventListener('click', () => {
+      bukaMenu('m2', true);
+      setTimeout(() => document.getElementById('btn-buka-fallback').click(), 150);
+    });
+    document.getElementById('btn-cepat-serah').addEventListener('click', () => bukaMenu('m3', true));
+    // ===== AKHIR BLOK: SCRIPT_M1 =====
+
+    // ===== BLOK: SCRIPT_M2 =====
+    async function loadPacking() {
+      const tb = document.querySelector('#tabel-packing tbody');
+      tb.innerHTML = '<tr><td colspan="9" class="kosong">Memuat...</td></tr>';
+      const r = await panggil('muatPacking', {});
+      if (!r.ok) { tb.innerHTML = `<tr><td colspan="9" class="kosong">${esc(r.pesan)}</td></tr>`; return toast(r.pesan, 'error'); }
+      STATE.packingRows = r.data || [];
+      renderTabelPacking();
+    }
+
+    function renderTabelPacking() {
+      const q = document.getElementById('filter-packing-cari').value.trim().toLowerCase();
+      const st = document.getElementById('filter-packing-status').value;
+      const tgl = document.getElementById('filter-packing-tgl').value;
+      const ddmmyyyy = tgl ? tgl.split('-').reverse().join('/') : '';
+      const isAdmin = STATE.user && (STATE.user.Role === 'Owner' || STATE.user.Role === 'Supervisor');
+
+      const filtered = STATE.packingRows.filter(r => {
+        if (st && r.StatusPacking !== st) return false;
+        if (ddmmyyyy && !(r.Dibuat || '').startsWith(ddmmyyyy)) return false;
+        if (q) {
+          const gab = (r.PackageID + ' ' + r.NomorPesanan + ' ' + r.NomorResi + ' ' + r.Ekspedisi).toLowerCase();
+          if (!gab.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const tb = document.querySelector('#tabel-packing tbody');
+      if (!filtered.length) {
+        tb.innerHTML = '<tr><td colspan="9" class="kosong">Belum ada data packing.</td></tr>';
+        return;
+      }
+      tb.innerHTML = filtered.map(r => {
+        const btnSelesai = r.StatusPacking === 'Sedang Dipacking'
+          ? `<button type="button" class="tombol tombol-sukses tombol-kecil" onclick="aksiSelesaiPacking('${esc(r.ID)}')">Selesai</button>` : '';
+        const btnTambah = `<button type="button" class="tombol tombol-sekunder tombol-kecil" onclick="bukaTambahPaket('${esc(r.NomorPesanan)}')">+ Paket</button>`;
+        const btnKoreksi = isAdmin
+          ? `<button type="button" class="tombol tombol-peringatan tombol-kecil" onclick="bukaKoreksi('${esc(r.ID)}')">Koreksi</button>` : '';
+        const minBadge = r.StatusKelengkapanData === 'DATA MINIMUM' ? ' ' + badgeStatus('DATA MINIMUM') : '';
+        return `<tr>
+          <td><strong>${esc(r.PackageID)}</strong>${minBadge}</td>
+          <td>${esc(r.NomorPesanan)}</td>
+          <td>${esc(r.NomorResi)}</td>
+          <td>${esc(r.Ekspedisi || '-')}</td>
+          <td>${esc(r.TotalPC || '-')}</td>
+          <td>${badgeStatus(r.StatusPacking)}</td>
+          <td>${esc(r.NamaStaffPacking || '-')}</td>
+          <td><small>M: ${esc(r.PackingStartedAt || '-')}<br>S: ${esc(r.PackingCompletedAt || '-')}</small></td>
+          <td><div class="baris-aksi-panel">${btnSelesai}${btnTambah}${btnKoreksi}</div></td>
+        </tr>`;
+      }).join('');
+    }
+
+    ['filter-packing-cari', 'filter-packing-status', 'filter-packing-tgl'].forEach(id => {
+      document.getElementById(id).addEventListener('input', renderTabelPacking);
+    });
+
+    async function cariPesanan() {
+      const inp = document.getElementById('input-cari-pesanan');
+      const q = inp.value.trim();
+      if (!q) return toast('Masukkan nomor pesanan, faktur, atau resi.', 'peringatan');
+      const r = await panggil('cariPesananSumber', q);
+      if (!r.ok) return toast(r.pesan, 'error');
+      if (!r.data.ditemukan) {
+        document.getElementById('hasil-cari-pesanan').classList.add('tersembunyi');
+        bukaFallbackDenganKode(q);
+        return;
+      }
+      STATE.pesananDitemukan = r.data;
+      const eks = r.data.Ekspedisi || deteksiEkspedisiDariResi(r.data.NomorResi);
+      STATE.pesananDitemukan.Ekspedisi = eks;
+      document.getElementById('res-no-pesanan').textContent = r.data.NomorPesanan || '-';
+      document.getElementById('res-no-resi').textContent = r.data.NomorResi || '-';
+      document.getElementById('res-ekspedisi').textContent = eks || '-';
+      document.getElementById('res-total-pc').textContent = r.data.TotalPC || '-';
+      document.getElementById('res-status-induk').textContent = r.data.StatusInduk || '-';
+      document.getElementById('hasil-cari-pesanan').classList.remove('tersembunyi');
+    }
+
+    function bukaFallbackDenganKode(kode) {
+      document.getElementById('form-fallback').reset();
+      document.getElementById('fb-deteksi-eks').textContent = '';
+      const info = document.getElementById('fb-info-deteksi');
+      if (kode) {
+        const det = deteksiJenisKode(kode);
+        info.classList.remove('tersembunyi');
+        if (det.jenis === 'PESANAN') {
+          document.getElementById('fb-no-pesanan').value = kode;
+          info.innerHTML = `<strong>${esc(det.label)}</strong> terdeteksi otomatis. Silakan scan atau ketik <strong>Nomor Resi</strong>.`;
+          bukaModal('modal-fallback');
+          setTimeout(() => document.getElementById('fb-no-resi').focus(), 80);
+        } else {
+          document.getElementById('fb-no-resi').value = kode;
+          const eks = deteksiEkspedisiDariResi(kode);
+          document.getElementById('fb-deteksi-eks').textContent = eks ? 'Ekspedisi terdeteksi: ' + eks : '';
+          info.innerHTML = `<strong>${esc(det.label)}</strong>${eks ? ' (' + esc(eks) + ')' : ''} terdeteksi otomatis. Silakan scan atau ketik <strong>Nomor Pesanan</strong>.`;
+          bukaModal('modal-fallback');
+          setTimeout(() => document.getElementById('fb-no-pesanan').focus(), 80);
+        }
+        toast('Data belum ada di tab Pesanan — diarahkan ke Fallback.', 'info');
+      } else {
+        info.classList.add('tersembunyi');
+        bukaModal('modal-fallback');
+        setTimeout(() => document.getElementById('fb-no-pesanan').focus(), 80);
+      }
+    }
+
+    function isiKolomFallbackCerdas(kode) {
+      const det = deteksiJenisKode(kode);
+      const inpP = document.getElementById('fb-no-pesanan');
+      const inpR = document.getElementById('fb-no-resi');
+      if (det.jenis === 'PESANAN') {
+        inpP.value = kode;
+        if (!inpR.value.trim()) inpR.focus();
+      } else {
+        inpR.value = kode;
+        const eks = deteksiEkspedisiDariResi(kode);
+        document.getElementById('fb-deteksi-eks').textContent = eks ? 'Ekspedisi terdeteksi: ' + eks : '';
+        if (!inpP.value.trim()) inpP.focus();
+      }
+    }
+
+    document.getElementById('btn-cari-pesanan').addEventListener('click', cariPesanan);
+    document.getElementById('input-cari-pesanan').addEventListener('keydown', (e) => { if (e.key === 'Enter') cariPesanan(); });
+    document.getElementById('btn-scan-pesanan').addEventListener('click', () => {
+      bukaKamera('single', (code) => {
+        document.getElementById('input-cari-pesanan').value = code;
+        cariPesanan();
+      });
+    });
+    document.getElementById('btn-buka-fallback').addEventListener('click', () => bukaFallbackDenganKode(''));
+    document.getElementById('btn-cam-fb-pesanan').addEventListener('click', () => bukaKamera('single', isiKolomFallbackCerdas));
+    document.getElementById('btn-cam-fb-resi').addEventListener('click', () => bukaKamera('single', isiKolomFallbackCerdas));
+    document.getElementById('fb-no-resi').addEventListener('input', (e) => {
+      const eks = deteksiEkspedisiDariResi(e.target.value);
+      document.getElementById('fb-deteksi-eks').textContent = eks ? 'Ekspedisi terdeteksi: ' + eks : '';
+    });
+
+    ['fb-no-pesanan', 'fb-no-resi'].forEach(id => {
+      document.getElementById(id).addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter') return;
+        const val = e.target.value.trim();
+        if (!val) return;
+        const det = deteksiJenisKode(val);
+        const inpP = document.getElementById('fb-no-pesanan');
+        const inpR = document.getElementById('fb-no-resi');
+        if (id === 'fb-no-pesanan' && det.jenis === 'RESI' && !inpR.value.trim()) {
+          e.preventDefault();
+          inpR.value = val; inpP.value = '';
+          const eks = deteksiEkspedisiDariResi(val);
+          document.getElementById('fb-deteksi-eks').textContent = eks ? 'Ekspedisi terdeteksi: ' + eks : '';
+          inpP.focus();
+        } else if (id === 'fb-no-resi' && det.jenis === 'PESANAN' && !inpP.value.trim()) {
+          e.preventDefault();
+          inpP.value = val; inpR.value = '';
+          inpR.focus();
+        } else if (!inpP.value.trim()) {
+          e.preventDefault(); inpP.focus();
+        } else if (!inpR.value.trim()) {
+          e.preventDefault(); inpR.focus();
+        }
+      });
+    });
+
+    async function prosesMulaiPacking(payload, btn) {
+      if (btn) btn.disabled = true;
+      const r = await panggil('mulaiPacking', payload);
+      if (btn) btn.disabled = false;
+      if (!r.ok) return toast(r.pesan, 'error');
+      const item = r.data.item || r.data;
+      const auto = r.data.autoSelesai || [];
+      if (auto.length) {
+        toast('Paket baru dimulai. Paket sebelumnya otomatis selesai: ' + auto.join(', '), 'sukses');
+      } else {
+        toast('Packing dimulai: ' + item.PackageID, 'sukses');
+      }
+      document.getElementById('hasil-cari-pesanan').classList.add('tersembunyi');
+      document.getElementById('input-cari-pesanan').value = '';
+      delete STATE.cacheMenu.m1;
+      await loadPacking();
+    }
+
+    document.getElementById('btn-mulai-packing-baru').addEventListener('click', () => {
+      if (!STATE.pesananDitemukan) return;
+      const d = STATE.pesananDitemukan;
+      prosesMulaiPacking({
+        NomorPesanan: d.NomorPesanan, NomorFaktur: d.NomorFaktur, NomorResi: d.NomorResi,
+        Ekspedisi: d.Ekspedisi, TotalPC: d.TotalPC, MetodeInput: 'SCAN'
+      }, document.getElementById('btn-mulai-packing-baru'));
+    });
+
+    document.getElementById('form-fallback').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const np = document.getElementById('fb-no-pesanan').value.trim();
+      const nr = document.getElementById('fb-no-resi').value.trim();
+      const eks = deteksiEkspedisiDariResi(nr);
+      await prosesMulaiPacking({
+        NomorPesanan: np, NomorResi: nr, Ekspedisi: eks, MetodeInput: 'FALLBACK'
+      }, document.getElementById('btn-simpan-fallback'));
+      tutupModal('modal-fallback');
+    });
+
+    window.bukaTambahPaket = function (noPesanan) {
+      document.getElementById('form-tambah-paket').reset();
+      document.getElementById('tp-no-pesanan').value = noPesanan;
+      bukaModal('modal-tambah-paket');
+      setTimeout(() => document.getElementById('tp-no-resi').focus(), 80);
+    };
+    document.getElementById('btn-tambah-paket-order').addEventListener('click', () => {
+      if (STATE.pesananDitemukan) bukaTambahPaket(STATE.pesananDitemukan.NomorPesanan);
+    });
+    document.getElementById('btn-cam-tp-resi').addEventListener('click', () => {
+      bukaKamera('single', (code) => { document.getElementById('tp-no-resi').value = code; });
+    });
+    document.getElementById('form-tambah-paket').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const np = document.getElementById('tp-no-pesanan').value.trim();
+      const nr = document.getElementById('tp-no-resi').value.trim();
+      await prosesMulaiPacking({
+        NomorPesanan: np, ParentOrderID: np, NomorResi: nr,
+        Ekspedisi: deteksiEkspedisiDariResi(nr), MetodeInput: 'MANUAL', TambahPaket: true
+      }, document.getElementById('btn-simpan-paket-baru'));
+      tutupModal('modal-tambah-paket');
+    });
+
+    window.aksiSelesaiPacking = async function (id) {
+      const r = await panggil('selesaiPacking', id);
+      if (!r.ok) return toast(r.pesan, 'error');
+      toast('Packing selesai — paket masuk daftar Siap Dikirim.', 'sukses');
+      delete STATE.cacheMenu.m1;
+      delete STATE.cacheMenu.m3;
+      await loadPacking();
+    };
+
+    window.bukaKoreksi = function (id) {
+      const row = STATE.packingRows.find(x => x.ID === id);
+      if (!row) return;
+      document.getElementById('kor-id').value = row.ID;
+      document.getElementById('kor-resi').value = row.NomorResi;
+      document.getElementById('kor-ekspedisi').value = row.Ekspedisi;
+      document.getElementById('kor-status').value = row.StatusPacking;
+      document.getElementById('kor-alasan').value = '';
+      bukaModal('modal-koreksi');
+    };
+    document.getElementById('form-koreksi').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('btn-simpan-koreksi');
+      btn.disabled = true;
+      const r = await panggil('koreksiPacking', {
+        ID: document.getElementById('kor-id').value,
+        NomorResi: document.getElementById('kor-resi').value.trim(),
+        Ekspedisi: document.getElementById('kor-ekspedisi').value.trim(),
+        StatusPacking: document.getElementById('kor-status').value,
+        Alasan: document.getElementById('kor-alasan').value.trim()
+      });
+      btn.disabled = false;
+      if (!r.ok) return toast(r.pesan, 'error');
+      tutupModal('modal-koreksi');
+      toast('Koreksi berhasil disimpan dan dicatat ke Activity Log.', 'sukses');
+      delete STATE.cacheMenu.m1;
+      await loadPacking();
+    });
+    // ===== AKHIR BLOK: SCRIPT_M2 =====
+
+    // ===== BLOK: SCRIPT_M3 =====
+    async function loadPaketKeluar() {
+      const r = await panggil('muatPaketKeluar');
+      if (!r.ok) return toast(r.pesan, 'error');
+      STATE.paketKeluar = r.data;
+      renderPaketKeluar();
+    }
+
+    function renderPaketKeluar() {
+      const pk = STATE.paketKeluar;
+      const panel = document.getElementById('panel-batch-aktif');
+      if (pk.batchAktif) {
+        panel.classList.remove('tersembunyi');
+        document.getElementById('pilih-eks-batch').value = pk.batchAktif.Ekspedisi;
+        document.getElementById('batch-aktif-id').textContent = pk.batchAktif.ID;
+        document.getElementById('batch-aktif-eks').textContent = pk.batchAktif.Ekspedisi;
+        document.getElementById('batch-aktif-total').textContent = pk.antreanBatch.length;
+        const tbAnt = document.querySelector('#tabel-batch-antrean tbody');
+        tbAnt.innerHTML = pk.antreanBatch.length ? pk.antreanBatch.map(a => `
+          <tr><td><strong>${esc(a.PackageID)}</strong></td><td>${esc(a.NomorPesanan)}</td><td>${esc(a.NomorResi)}</td><td>${esc(a.TimestampScan)}</td></tr>
+        `).join('') : '<tr><td colspan="4" class="kosong">Belum ada paket dalam batch ini.</td></tr>';
+      } else {
+        panel.classList.add('tersembunyi');
+      }
+
+      const qSiap = document.getElementById('filter-siap-cari').value.trim().toLowerCase();
+      const siap = (pk.siapKirim || []).filter(s => !qSiap || (s.NomorResi + ' ' + s.NomorPesanan + ' ' + s.Ekspedisi).toLowerCase().includes(qSiap));
+      document.querySelector('#tabel-siap-kirim tbody').innerHTML = siap.length ? siap.map(s => `
+        <tr><td><strong>${esc(s.PackageID)}</strong></td><td>${esc(s.NomorPesanan)}</td><td>${esc(s.NomorResi)}</td><td>${esc(s.Ekspedisi || '-')}</td></tr>
+      `).join('') : '<tr><td colspan="4" class="kosong">Tidak ada paket siap dikirim.</td></tr>';
+
+      const tglB = document.getElementById('filter-batch-tgl').value;
+      const ddmmyyyy = tglB ? tglB.split('-').reverse().join('/') : '';
+      const eksB = document.getElementById('filter-batch-eks').value;
+      const riw = (pk.riwayatBatch || []).filter(b => (!ddmmyyyy || b.Tanggal === ddmmyyyy) && (!eksB || b.Ekspedisi === eksB));
+      document.querySelector('#tabel-riwayat-batch tbody').innerHTML = riw.length ? riw.map(b => `
+        <tr>
+          <td><strong>${esc(b.ID)}</strong></td><td>${esc(b.Tanggal)}</td><td>${esc(b.Ekspedisi)}</td>
+          <td>${esc(b.NamaStaff)}</td><td>${esc(b.TotalPaket)}</td><td>${esc(b.WaktuKonfirmasi || '-')}</td>
+          <td>${badgeStatus(b.StatusBatch)}</td>
+          <td><button type="button" class="tombol tombol-sekunder tombol-kecil" onclick="lihatDetailBatch('${esc(b.ID)}')">Rincian</button></td>
+        </tr>`).join('') : '<tr><td colspan="8" class="kosong">Belum ada riwayat batch.</td></tr>';
+    }
+
+    ['filter-siap-cari', 'filter-batch-tgl', 'filter-batch-eks'].forEach(id => {
+      document.getElementById(id).addEventListener('input', renderPaketKeluar);
+    });
+
+    document.getElementById('btn-mulai-batch').addEventListener('click', async () => {
+      const eks = document.getElementById('pilih-eks-batch').value;
+      if (!eks) return toast('Pilih ekspedisi terlebih dahulu.', 'peringatan');
+      const r = await panggil('bukaBatch', eks);
+      if (!r.ok) return toast(r.pesan, 'error');
+      toast('Batch aktif siap digunakan: ' + r.data.ID, 'sukses');
+      await loadPaketKeluar();
+      document.getElementById('input-scan-resi-keluar').focus();
+    });
+
+    async function prosesScanResiBatch(resi, dariKamera = false) {
+      if (!STATE.paketKeluar.batchAktif) return toast('Buka batch ekspedisi terlebih dahulu.', 'peringatan');
+      const kode = String(resi || '').trim();
+      if (!kode) return;
+      const r = await panggil('scanResiBatch', STATE.paketKeluar.batchAktif.ID, kode);
+      if (!r.ok) {
+        bunyiBeep(false);
+        toast(r.pesan, 'error');
+        if (dariKamera) {
+          const log = document.getElementById('kamera-log-batch');
+          log.innerHTML = `<div style="color:#DC2626">✖ ${esc(kode)} — ${esc(r.pesan)}</div>` + log.innerHTML;
+        }
+        return;
+      }
+      bunyiBeep(true);
+      STATE.paketKeluar.antreanBatch.push(r.data.item);
+      STATE.paketKeluar.siapKirim = STATE.paketKeluar.siapKirim.filter(s => s.PackageID !== r.data.item.PackageID);
+      renderPaketKeluar();
+      toast('Berhasil masuk batch: ' + r.data.item.NomorResi, 'sukses');
+      if (dariKamera) {
+        document.getElementById('kamera-batch-count').textContent = STATE.paketKeluar.antreanBatch.length;
+        const log = document.getElementById('kamera-log-batch');
+        log.innerHTML = `<div style="color:#16A34A">✔ ${esc(r.data.item.NomorResi)} (${esc(r.data.item.PackageID)})</div>` + log.innerHTML;
+      }
+    }
+
+    document.getElementById('btn-tambah-resi-batch').addEventListener('click', () => {
+      const inp = document.getElementById('input-scan-resi-keluar');
+      prosesScanResiBatch(inp.value, false);
+      inp.value = ''; inp.focus();
+    });
+    document.getElementById('input-scan-resi-keluar').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById('btn-tambah-resi-batch').click();
+      }
+    });
+    document.getElementById('btn-kamera-resi').addEventListener('click', () => {
+      if (!STATE.paketKeluar.batchAktif) return toast('Buat atau buka batch ekspedisi dulu.', 'peringatan');
+      bukaKamera('batch', (code) => prosesScanResiBatch(code, true));
+    });
+
+    document.getElementById('btn-konfirmasi-batch').addEventListener('click', () => {
+      if (!STATE.paketKeluar.batchAktif) return;
+      const total = STATE.paketKeluar.antreanBatch.length;
+      if (total === 0) return toast('Belum ada paket dalam batch.', 'peringatan');
+      konfirmasi('Konfirmasi Serah Terima', `Konfirmasi serah terima ${total} paket pada batch ${STATE.paketKeluar.batchAktif.ID}?`, async () => {
+        const r = await panggil('konfirmasiBatch', STATE.paketKeluar.batchAktif.ID, document.getElementById('catatan-batch').value.trim());
+        if (!r.ok) return toast(r.pesan, 'error');
+        document.getElementById('catatan-batch').value = '';
+        toast('Serah terima batch berhasil dikonfirmasi.', 'sukses');
+        delete STATE.cacheMenu.m1;
+        delete STATE.cacheMenu.m2;
+        await loadPaketKeluar();
+      });
+    });
+
+    document.getElementById('btn-batal-batch').addEventListener('click', () => {
+      if (!STATE.paketKeluar.batchAktif) return;
+      konfirmasi('Batalkan Batch', `Batalkan batch ${STATE.paketKeluar.batchAktif.ID}? Paket akan dikembalikan ke status Siap Dikirim.`, async () => {
+        const r = await panggil('batalBatch', STATE.paketKeluar.batchAktif.ID);
+        if (!r.ok) return toast(r.pesan, 'error');
+        toast('Batch dibatalkan.', 'info');
+        await loadPaketKeluar();
+      });
+    });
+
+    window.lihatDetailBatch = async function (batchId) {
+      document.getElementById('judul-detail-batch').textContent = 'Detail Batch ' + batchId;
+      const tb = document.querySelector('#tabel-detail-batch tbody');
+      tb.innerHTML = '<tr><td colspan="5" class="kosong">Memuat...</td></tr>';
+      bukaModal('modal-detail-batch');
+      const r = await panggil('detailBatch', batchId);
+      if (!r.ok) { tb.innerHTML = `<tr><td colspan="5" class="kosong">${esc(r.pesan)}</td></tr>`; return; }
+      tb.innerHTML = r.data.length ? r.data.map(x => `
+        <tr><td>${esc(x.PackageID)}</td><td>${esc(x.NomorPesanan)}</td><td>${esc(x.NomorResi)}</td><td>${esc(x.TimestampScan)}</td><td>${esc(x.TimestampKonfirmasi || '-')}</td></tr>
+      `).join('') : '<tr><td colspan="5" class="kosong">Tidak ada rincian paket.</td></tr>';
+    };
+    // ===== AKHIR BLOK: SCRIPT_M3 =====
+
+    // ===== BLOK: SCRIPT_M4 =====
+    async function loadCctvLog() {
+      const tb = document.querySelector('#tabel-activity-log tbody');
+      tb.innerHTML = '<tr><td colspan="8" class="kosong">Memuat...</td></tr>';
+      const filter = {
+        cari: document.getElementById('cctv-cari').value.trim(),
+        staff: document.getElementById('cctv-staff').value.trim(),
+        tanggal: document.getElementById('cctv-tgl').value,
+        jamMulai: document.getElementById('cctv-jam-mulai').value,
+        jamSelesai: document.getElementById('cctv-jam-selesai').value
+      };
+      const r = await panggil('muatCctvLog', filter);
+      if (!r.ok) { tb.innerHTML = `<tr><td colspan="8" class="kosong">${esc(r.pesan)}</td></tr>`; return toast(r.pesan, 'error'); }
+      const rows = r.data || [];
+      tb.innerHTML = rows.length ? rows.map(l => `
+        <tr>
+          <td><strong>${esc(l.Dibuat)}</strong></td><td>${esc(l.PackageID)}</td><td>${esc(l.NomorPesanan)}</td>
+          <td>${esc(l.NomorResi)}</td><td>${badgeStatus(l.JenisAktivitas)}</td>
+          <td>${esc(l.NamaStaff)} <small class="teks-redup">(${esc(l.Role)})</small></td>
+          <td><small>${esc(l.DataSebelum || '-')} → ${esc(l.DataSesudah || '-')}</small></td>
+          <td>${esc(l.Keterangan || '-')}</td>
+        </tr>`).join('') : '<tr><td colspan="8" class="kosong">Tidak ada log aktivitas yang cocok.</td></tr>';
+
+      const panel = document.getElementById('panel-linimasa');
+      if (filter.cari && rows.length) {
+        panel.classList.remove('tersembunyi');
+        document.getElementById('daftar-linimasa').innerHTML = [...rows].reverse().map(l => `
+          <div class="linimasa-item">
+            <div class="linimasa-waktu">${esc(l.Dibuat)} WIB — ${esc(l.JenisAktivitas)}</div>
+            <div><strong>${esc(l.PackageID)}</strong> | ${esc(l.NomorPesanan)} | ${esc(l.NomorResi)}</div>
+            <small class="teks-redup">Oleh ${esc(l.NamaStaff)} (${esc(l.Role)}) — ${esc(l.Keterangan || '-')}</small>
+          </div>`).join('');
+      } else {
+        panel.classList.add('tersembunyi');
+      }
+    }
+    document.getElementById('btn-cari-cctv').addEventListener('click', loadCctvLog);
+    // ===== AKHIR BLOK: SCRIPT_M4 =====
+
+    // ===== BLOK: SCRIPT_M5 =====
+    document.querySelectorAll('#tab-laporan .tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#tab-laporan .tab-btn').forEach(b => b.classList.remove('aktif'));
+        btn.classList.add('aktif');
+        STATE.laporanJenis = btn.dataset.lap;
+        loadLaporan();
+      });
+    });
+
+    async function loadLaporan() {
+      const thead = document.getElementById('thead-laporan');
+      const tbody = document.getElementById('tbody-laporan');
+      tbody.innerHTML = '<tr><td class="kosong">Memuat laporan...</td></tr>';
+      const filter = {
+        tglMulai: document.getElementById('lap-tgl-mulai').value,
+        tglSelesai: document.getElementById('lap-tgl-selesai').value,
+        ekspedisi: document.getElementById('lap-eks').value,
+        status: document.getElementById('lap-status').value
+      };
+      const r = await panggil('muatLaporan', STATE.laporanJenis, filter);
+      if (!r.ok) { tbody.innerHTML = `<tr><td class="kosong">${esc(r.pesan)}</td></tr>`; return toast(r.pesan, 'error'); }
+      const rows = r.data || [];
+      STATE.laporanData = rows;
+
+      if (STATE.laporanJenis === 'packing') {
+        thead.innerHTML = '<tr><th>Package ID</th><th>No. Pesanan</th><th>No. Resi</th><th>Ekspedisi</th><th>Total PC</th><th>Staff</th><th>Mulai</th><th>Selesai</th><th>Metode</th><th>Status</th></tr>';
+        tbody.innerHTML = rows.length ? rows.map(x => `<tr><td>${esc(x.PackageID)}</td><td>${esc(x.NomorPesanan)}</td><td>${esc(x.NomorResi)}</td><td>${esc(x.Ekspedisi)}</td><td>${esc(x.TotalPC)}</td><td>${esc(x.NamaStaffPacking)}</td><td>${esc(x.PackingStartedAt)}</td><td>${esc(x.PackingCompletedAt)}</td><td>${esc(x.MetodeInput)}</td><td>${badgeStatus(x.StatusPacking)}</td></tr>`).join('') : '<tr><td colspan="10" class="kosong">Tidak ada data.</td></tr>';
+      } else if (STATE.laporanJenis === 'keluar') {
+        thead.innerHTML = '<tr><th>Tanggal</th><th>Batch ID</th><th>Package ID</th><th>No. Pesanan</th><th>No. Resi</th><th>Ekspedisi</th><th>Staff</th><th>Scan</th><th>Konfirmasi</th></tr>';
+        tbody.innerHTML = rows.length ? rows.map(x => `<tr><td>${esc((x.Dibuat || '').split(' ')[0])}</td><td>${esc(x.BatchID)}</td><td>${esc(x.PackageID)}</td><td>${esc(x.NomorPesanan)}</td><td>${esc(x.NomorResi)}</td><td>${esc(x.Ekspedisi)}</td><td>${esc(x.NamaStaffSerahTerima)}</td><td>${esc(x.TimestampScan)}</td><td>${esc(x.TimestampKonfirmasi)}</td></tr>`).join('') : '<tr><td colspan="9" class="kosong">Tidak ada data.</td></tr>';
+      } else if (STATE.laporanJenis === 'prod-packing') {
+        thead.innerHTML = '<tr><th>Staff Packing</th><th>Jumlah Diproses</th><th>Jumlah Selesai</th></tr>';
+        tbody.innerHTML = rows.length ? rows.map(x => `<tr><td><strong>${esc(x.Staff)}</strong></td><td>${esc(x.Diproses)}</td><td>${esc(x.Selesai)}</td></tr>`).join('') : '<tr><td colspan="3" class="kosong">Tidak ada data.</td></tr>';
+      } else {
+        thead.innerHTML = '<tr><th>Staff Serah Terima</th><th>Total Paket Diserahkan</th><th>Jumlah Batch</th></tr>';
+        tbody.innerHTML = rows.length ? rows.map(x => `<tr><td><strong>${esc(x.Staff)}</strong></td><td>${esc(x.TotalPaket)}</td><td>${esc(x.TotalBatch)}</td></tr>`).join('') : '<tr><td colspan="3" class="kosong">Tidak ada data.</td></tr>';
+      }
+    }
+
+    document.getElementById('btn-muat-laporan').addEventListener('click', loadLaporan);
+    document.getElementById('btn-ekspor-csv').addEventListener('click', () => {
+      if (!STATE.laporanData.length) return toast('Tidak ada data untuk diekspor.', 'peringatan');
+      const keys = Object.keys(STATE.laporanData[0]).filter(k => k !== '_row');
+      const csv = [keys.join(',')].concat(STATE.laporanData.map(r => keys.map(k => '"' + String(r[k] || '').replace(/"/g, '""') + '"').join(','))).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `laporan_${STATE.laporanJenis}_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+    });
+    // ===== AKHIR BLOK: SCRIPT_M5 =====
+
+    // ===== BLOK: SCRIPT_M6 =====
+    let _allEks = [];
+    async function loadEkspedisi() {
+      const r = await panggil('muatEkspedisi');
+      if (!r.ok) return toast(r.pesan, 'error');
+      _allEks = r.data || [];
+      STATE.ekspedisi = _allEks.filter(e => e.StatusAktif === 'Aktif');
+      isiDropdownEkspedisi();
+      renderEkspedisi();
+    }
+    function renderEkspedisi() {
+      const q = document.getElementById('filter-eks-cari').value.trim().toLowerCase();
+      const rows = _allEks.filter(e => !q || (e.KodeEkspedisi + ' ' + e.NamaEkspedisi).toLowerCase().includes(q));
+      document.querySelector('#tabel-ekspedisi tbody').innerHTML = rows.length ? rows.map(e => `
+        <tr>
+          <td>${esc(e.ID)}</td><td><strong>${esc(e.KodeEkspedisi)}</strong></td><td>${esc(e.NamaEkspedisi)}</td>
+          <td>${badgeStatus(e.StatusAktif)}</td>
+          <td><button type="button" class="tombol tombol-sekunder tombol-kecil" onclick="editEks('${esc(e.ID)}')">Ubah</button></td>
+        </tr>`).join('') : '<tr><td colspan="5" class="kosong">Belum ada ekspedisi.</td></tr>';
+    }
+    document.getElementById('filter-eks-cari').addEventListener('input', renderEkspedisi);
+    document.getElementById('btn-tambah-eks').addEventListener('click', () => {
+      document.getElementById('form-ekspedisi').reset();
+      document.getElementById('eks-id').value = '';
+      document.getElementById('judul-modal-eks').textContent = 'Tambah Ekspedisi';
+      bukaModal('modal-ekspedisi');
+    });
+    window.editEks = function (id) {
+      const e = _allEks.find(x => x.ID === id);
+      if (!e) return;
+      document.getElementById('eks-id').value = e.ID;
+      document.getElementById('eks-kode').value = e.KodeEkspedisi;
+      document.getElementById('eks-nama').value = e.NamaEkspedisi;
+      document.getElementById('eks-status').value = e.StatusAktif;
+      document.getElementById('judul-modal-eks').textContent = 'Ubah Ekspedisi';
+      bukaModal('modal-ekspedisi');
+    };
+    document.getElementById('form-ekspedisi').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('btn-simpan-eks'); btn.disabled = true;
+      const r = await panggil('simpanEkspedisi', {
+        ID: document.getElementById('eks-id').value,
+        KodeEkspedisi: document.getElementById('eks-kode').value.trim(),
+        NamaEkspedisi: document.getElementById('eks-nama').value.trim(),
+        StatusAktif: document.getElementById('eks-status').value
+      });
+      btn.disabled = false;
+      if (!r.ok) return toast(r.pesan, 'error');
+      tutupModal('modal-ekspedisi');
+      toast('Data ekspedisi tersimpan.', 'sukses');
+      await loadEkspedisi();
+    });
+    // ===== AKHIR BLOK: SCRIPT_M6 =====
+
+    // ===== BLOK: SCRIPT_M7 =====
+    let _allUser = [];
+    async function loadPengguna() {
+      const r = await panggil('muatPengguna');
+      if (!r.ok) return toast(r.pesan, 'error');
+      _allUser = r.data || [];
+      renderPengguna();
+    }
+    function renderPengguna() {
+      const q = document.getElementById('filter-user-cari').value.trim().toLowerCase();
+      const rl = document.getElementById('filter-user-role').value;
+      const rows = _allUser.filter(u => (!rl || u.Role === rl) && (!q || (u.Username + ' ' + u.NamaLengkap).toLowerCase().includes(q)));
+      document.querySelector('#tabel-pengguna tbody').innerHTML = rows.length ? rows.map(u => `
+        <tr>
+          <td>${esc(u.ID)}</td><td><strong>${esc(u.Username)}</strong></td><td>${esc(u.NamaLengkap)}</td>
+          <td>${badgeStatus(u.Role)}</td><td>${badgeStatus(u.StatusAktif)}</td>
+          <td><button type="button" class="tombol tombol-sekunder tombol-kecil" onclick="editUser('${esc(u.ID)}')">Ubah</button></td>
+        </tr>`).join('') : '<tr><td colspan="6" class="kosong">Belum ada pengguna.</td></tr>';
+    }
+    ['filter-user-cari', 'filter-user-role'].forEach(id => document.getElementById(id).addEventListener('input', renderPengguna));
+    document.getElementById('btn-tambah-user').addEventListener('click', () => {
+      document.getElementById('form-pengguna').reset();
+      document.getElementById('user-id').value = '';
+      document.getElementById('judul-modal-user').textContent = 'Tambah Pengguna';
+      bukaModal('modal-pengguna');
+    });
+    window.editUser = function (id) {
+      const u = _allUser.find(x => x.ID === id);
+      if (!u) return;
+      document.getElementById('user-id').value = u.ID;
+      document.getElementById('user-username').value = u.Username;
+      document.getElementById('user-nama').value = u.NamaLengkap;
+      document.getElementById('user-role').value = u.Role;
+      document.getElementById('user-password').value = '';
+      document.getElementById('user-status').value = u.StatusAktif;
+      document.getElementById('judul-modal-user').textContent = 'Ubah Pengguna';
+      bukaModal('modal-pengguna');
+    };
+    document.getElementById('form-pengguna').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('btn-simpan-user'); btn.disabled = true;
+      const r = await panggil('simpanPengguna', {
+        ID: document.getElementById('user-id').value,
+        Username: document.getElementById('user-username').value.trim(),
+        NamaLengkap: document.getElementById('user-nama').value.trim(),
+        Role: document.getElementById('user-role').value,
+        Password: document.getElementById('user-password').value,
+        StatusAktif: document.getElementById('user-status').value
+      });
+      btn.disabled = false;
+      if (!r.ok) return toast(r.pesan, 'error');
+      tutupModal('modal-pengguna');
+      toast('Data pengguna tersimpan.', 'sukses');
+      await loadPengguna();
+    });
+    // ===== AKHIR BLOK: SCRIPT_M7 =====
+
+    // ===== BLOK: SCRIPT_M8 =====
+    async function loadPengaturan() {
+      const r = await panggil('muatPengaturan');
+      if (!r.ok) return toast(r.pesan, 'error');
+      Object.keys(r.data).forEach(k => {
+        const el = document.getElementById('set-' + k);
+        if (el) el.value = r.data[k];
+      });
+    }
+    document.getElementById('form-pengaturan').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('btn-simpan-pengaturan'); btn.disabled = true;
+      const keys = ['NamaSheetSumber', 'KolomNomorPesanan', 'KolomNomorFaktur', 'KolomNamaPenerima', 'KolomEkspedisi', 'KolomNomorResi', 'KolomTotalPC'];
+      const payload = {};
+      keys.forEach(k => { payload[k] = document.getElementById('set-' + k).value.trim(); });
+      const r = await panggil('simpanPengaturan', payload);
+      btn.disabled = false;
+      if (!r.ok) return toast(r.pesan, 'error');
+      toast('Pengaturan pemetaan kolom berhasil disimpan.', 'sukses');
+    });
+    document.getElementById('btn-uji-sumber').addEventListener('click', async () => {
+      const box = document.getElementById('hasil-uji-sumber');
+      box.classList.remove('tersembunyi');
+      box.textContent = 'Menguji koneksi ke tab sumber...';
+      const r = await panggil('ujiSumberPesanan');
+      if (!r.ok) { box.textContent = 'Gagal: ' + r.pesan; return; }
+      box.innerHTML = `Berhasil membaca tab <strong>${esc(r.data.namaTab)}</strong> (${esc(r.data.totalBaris)} baris data).<br>Header terdeteksi: ${esc((r.data.headerDitemukan || []).join(', '))}`;
+    });
+    // ===== AKHIR BLOK: SCRIPT_M8 =====
+
+    if (STATE.token) masukAplikasi();
+  </script>
+</body>
+</html>
