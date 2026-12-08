@@ -378,6 +378,7 @@
     <symbol id="ic-logout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></symbol>
     <symbol id="ic-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol>
     <symbol id="ic-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol>
+    <symbol id="ic-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></symbol>
   </svg>
   <!-- ===== AKHIR BLOK: IKON_SVG ===== -->
 
@@ -446,6 +447,9 @@
         </button>
         <button type="button" id="nav-m8" class="nav-item" data-menu="m8">
           <svg class="ikon"><use href="#ic-settings"/></svg><span>Pengaturan</span>
+        </button>
+        <button type="button" id="nav-m9" class="nav-item" data-menu="m9">
+          <svg class="ikon"><use href="#ic-key"/></svg><span>Ganti Password</span>
         </button>
       </nav>
       <div class="sidebar-footer">
@@ -876,6 +880,71 @@
           </div>
         </section>
         <!-- ===== AKHIR BLOK: M8_PENGATURAN ===== -->
+
+        <!-- ===== BLOK: M9_PASSWORD ===== -->
+        <section id="sec-m9" class="halaman tersembunyi">
+          <!-- Form Ganti Password Langsung (Owner & Supervisor) -->
+          <div id="panel-pwd-langsung" class="kartu tersembunyi">
+            <h3 class="judul-kartu">Ganti Password Akun Saya</h3>
+            <p class="teks-redup" style="margin-bottom:14px">Perubahan password untuk Owner dan Supervisor langsung berlaku tanpa persetujuan tambahan.</p>
+            <form id="form-pwd-langsung" style="max-width:440px">
+              <div class="grup-input">
+                <label for="pwd-lama">Password Lama *</label>
+                <input type="password" id="pwd-lama" required>
+              </div>
+              <div class="grup-input">
+                <label for="pwd-baru">Password Baru * (minimal 6 karakter)</label>
+                <input type="password" id="pwd-baru" minlength="6" required>
+              </div>
+              <div class="grup-input">
+                <label for="pwd-konf">Konfirmasi Password Baru *</label>
+                <input type="password" id="pwd-konf" minlength="6" required>
+              </div>
+              <button type="submit" id="btn-simpan-pwd" class="tombol tombol-utama">Simpan Password Baru</button>
+            </form>
+          </div>
+
+          <!-- Form Pengajuan Ganti Password (StaffPacking & StaffSerahTerima) -->
+          <div id="panel-pwd-ajukan" class="kartu tersembunyi">
+            <h3 class="judul-kartu">Ajukan Ganti Password</h3>
+            <div class="kotak-info" style="margin-top:0;margin-bottom:14px">
+              Penggantian password untuk akun Staff memerlukan persetujuan (ACC) dari <strong>Owner</strong> sebelum aktif.
+            </div>
+            <form id="form-pwd-ajukan" style="max-width:440px">
+              <div class="grup-input">
+                <label for="req-pwd-lama">Password Lama *</label>
+                <input type="password" id="req-pwd-lama" required>
+              </div>
+              <div class="grup-input">
+                <label for="req-pwd-baru">Password Baru * (minimal 6 karakter)</label>
+                <input type="password" id="req-pwd-baru" minlength="6" required>
+              </div>
+              <div class="grup-input">
+                <label for="req-pwd-konf">Konfirmasi Password Baru *</label>
+                <input type="password" id="req-pwd-konf" minlength="6" required>
+              </div>
+              <div class="grup-input">
+                <label for="req-pwd-alasan">Alasan (Opsional)</label>
+                <input type="text" id="req-pwd-alasan" placeholder="Contoh: Ganti password berkala">
+              </div>
+              <button type="submit" id="btn-kirim-req-pwd" class="tombol tombol-utama">Kirim Pengajuan ke Owner</button>
+            </form>
+          </div>
+
+          <!-- Daftar Permintaan Ganti Password (Owner: ACC/Tolak; Staff: Status pengajuan sendiri) -->
+          <div id="panel-pwd-daftar" class="kartu tersembunyi">
+            <h3 class="judul-kartu" id="judul-tabel-req-pwd">Permintaan Ganti Password</h3>
+            <div class="tabel-wrap">
+              <table class="tabel" id="tabel-req-pwd">
+                <thead>
+                  <tr><th>Waktu</th><th>Username</th><th>Nama</th><th>Role</th><th>Catatan</th><th>Status</th><th>Aksi</th></tr>
+                </thead>
+                <tbody><tr><td colspan="7" class="kosong">Memuat...</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+        <!-- ===== AKHIR BLOK: M9_PASSWORD ===== -->
       </div>
     </main>
   </div>
@@ -1136,10 +1205,10 @@
     };
 
     const AKSES_MENU = {
-      Owner: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8'],
-      Supervisor: ['m1', 'm2', 'm3', 'm4', 'm5'],
-      StaffPacking: ['m1', 'm2'],
-      StaffSerahTerima: ['m1', 'm3']
+      Owner: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9'],
+      Supervisor: ['m1', 'm2', 'm3', 'm4', 'm5', 'm9'],
+      StaffPacking: ['m1', 'm2', 'm9'],
+      StaffSerahTerima: ['m1', 'm3', 'm9']
     };
 
     const JUDUL_MENU = {
@@ -1150,7 +1219,8 @@
       m5: ['Laporan', 'Rekapitulasi packing, paket keluar, dan produktivitas'],
       m6: ['Master Ekspedisi', 'Kelola daftar ekspedisi pengiriman'],
       m7: ['Manajemen Pengguna', 'Kelola akun dan hak akses role'],
-      m8: ['Pengaturan', 'Pemetaan kolom tab sumber Pesanan']
+      m8: ['Pengaturan', 'Pemetaan kolom tab sumber Pesanan'],
+      m9: ['Ganti Password', 'Kelola keamanan password akun & persetujuan Owner']
     };
 
     function esc(str) {
@@ -1206,10 +1276,10 @@
     function badgeStatus(st) {
       const s = String(st || '');
       let cls = 'badge-abu';
-      if (s === 'Sudah Diserahkan' || s === 'Aktif') cls = 'badge-hijau';
+      if (s === 'Sudah Diserahkan' || s === 'Aktif' || s === 'Disetujui') cls = 'badge-hijau';
       else if (s === 'Siap Dikirim' || s === 'Sedang Dipacking' || s === 'Dalam Proses Serah Terima') cls = 'badge-biru';
-      else if (s === 'Bermasalah' || s === 'DATA MINIMUM' || s === 'Draft') cls = 'badge-kuning';
-      else if (s === 'Dibatalkan' || s === 'Nonaktif') cls = 'badge-merah';
+      else if (s === 'Bermasalah' || s === 'DATA MINIMUM' || s === 'Draft' || s === 'Menunggu ACC') cls = 'badge-kuning';
+      else if (s === 'Dibatalkan' || s === 'Nonaktif' || s === 'Ditolak') cls = 'badge-merah';
       return `<span class="badge ${cls}">${esc(s)}</span>`;
     }
 
@@ -1459,6 +1529,8 @@
         await loadPengguna();
       } else if (kode === 'm8') {
         await loadPengaturan();
+      } else if (kode === 'm9') {
+        await loadGantiPassword();
       }
     }
     // ===== AKHIR BLOK: SCRIPT_AUTH_NAV =====
@@ -2190,6 +2262,96 @@
       box.innerHTML = `Berhasil membaca tab <strong>${esc(r.data.namaTab)}</strong> (${esc(r.data.totalBaris)} baris data).<br>Header terdeteksi: ${esc((r.data.headerDitemukan || []).join(', '))}`;
     });
     // ===== AKHIR BLOK: SCRIPT_M8 =====
+
+    // ===== BLOK: SCRIPT_M9 =====
+    async function loadGantiPassword() {
+      const role = STATE.user ? STATE.user.Role : '';
+      const isLangsung = role === 'Owner' || role === 'Supervisor';
+      const isOwner = role === 'Owner';
+
+      document.getElementById('panel-pwd-langsung').classList.toggle('tersembunyi', !isLangsung);
+      document.getElementById('panel-pwd-ajukan').classList.toggle('tersembunyi', isLangsung);
+      document.getElementById('panel-pwd-daftar').classList.toggle('tersembunyi', role === 'Supervisor');
+
+      if (role === 'Supervisor') return;
+
+      document.getElementById('judul-tabel-req-pwd').textContent = isOwner
+        ? 'Permintaan Ganti Password Staff (Perlu ACC Owner)'
+        : 'Riwayat Pengajuan Ganti Password Saya';
+
+      const tb = document.querySelector('#tabel-req-pwd tbody');
+      tb.innerHTML = '<tr><td colspan="7" class="kosong">Memuat...</td></tr>';
+      const r = await panggil('muatPermintaanPassword');
+      if (!r.ok) {
+        tb.innerHTML = `<tr><td colspan="7" class="kosong">${esc(r.pesan)}</td></tr>`;
+        return toast(r.pesan, 'error');
+      }
+      const rows = r.data || [];
+      tb.innerHTML = rows.length ? rows.map(x => {
+        const aksi = (isOwner && x.Status === 'Menunggu ACC')
+          ? `<div class="baris-aksi-panel">
+               <button type="button" class="tombol tombol-sukses tombol-kecil" onclick="aksiProsesPwd('${esc(x.ID)}','Setujui')">ACC</button>
+               <button type="button" class="tombol tombol-bahaya tombol-kecil" onclick="aksiProsesPwd('${esc(x.ID)}','Tolak')">Tolak</button>
+             </div>`
+          : (x.DiprosesOleh ? `<small class="teks-redup">Oleh ${esc(x.DiprosesOleh)}<br>${esc(x.DiprosesPada || '')}</small>` : '-');
+        return `<tr>
+          <td>${esc(x.Dibuat)}</td>
+          <td><strong>${esc(x.Username)}</strong></td>
+          <td>${esc(x.NamaLengkap)}</td>
+          <td>${badgeStatus(x.Role)}</td>
+          <td>${esc(x.Catatan || '-')}</td>
+          <td>${badgeStatus(x.Status)}</td>
+          <td>${aksi}</td>
+        </tr>`;
+      }).join('') : '<tr><td colspan="7" class="kosong">Belum ada permintaan ganti password.</td></tr>';
+    }
+
+    document.getElementById('form-pwd-langsung').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const lama = document.getElementById('pwd-lama').value;
+      const baru = document.getElementById('pwd-baru').value;
+      const konf = document.getElementById('pwd-konf').value;
+      if (baru !== konf) return toast('Konfirmasi password baru tidak cocok.', 'peringatan');
+      const btn = document.getElementById('btn-simpan-pwd');
+      btn.disabled = true;
+      const r = await panggil('gantiPasswordSendiri', lama, baru);
+      btn.disabled = false;
+      if (!r.ok) return toast(r.pesan, 'error');
+      document.getElementById('form-pwd-langsung').reset();
+      toast('Password berhasil diperbarui.', 'sukses');
+    });
+
+    document.getElementById('form-pwd-ajukan').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const lama = document.getElementById('req-pwd-lama').value;
+      const baru = document.getElementById('req-pwd-baru').value;
+      const konf = document.getElementById('req-pwd-konf').value;
+      const alasan = document.getElementById('req-pwd-alasan').value.trim();
+      if (baru !== konf) return toast('Konfirmasi password baru tidak cocok.', 'peringatan');
+      const btn = document.getElementById('btn-kirim-req-pwd');
+      btn.disabled = true;
+      const r = await panggil('ajukanGantiPassword', lama, baru, alasan);
+      btn.disabled = false;
+      if (!r.ok) return toast(r.pesan, 'error');
+      document.getElementById('form-pwd-ajukan').reset();
+      toast('Pengajuan ganti password terkirim. Menunggu ACC Owner.', 'sukses');
+      await loadGantiPassword();
+    });
+
+    window.aksiProsesPwd = function (reqId, aksi) {
+      const label = aksi === 'Setujui' ? 'menyetujui (ACC)' : 'menolak';
+      konfirmasi(
+        aksi === 'Setujui' ? 'ACC Ganti Password' : 'Tolak Ganti Password',
+        `Yakin ingin ${label} permintaan ganti password ${reqId}?`,
+        async () => {
+          const r = await panggil('prosesPermintaanPassword', reqId, aksi, '');
+          if (!r.ok) return toast(r.pesan, 'error');
+          toast(aksi === 'Setujui' ? 'Permintaan disetujui. Password akun telah diperbarui.' : 'Permintaan ditolak.', 'sukses');
+          await loadGantiPassword();
+        }
+      );
+    };
+    // ===== AKHIR BLOK: SCRIPT_M9 =====
 
     if (STATE.token) masukAplikasi();
   </script>
