@@ -597,6 +597,16 @@
                 <div><small>Total PC (Referensi)</small><strong id="res-total-pc">-</strong></div>
                 <div><small>Status Order Induk</small><strong id="res-status-induk">-</strong></div>
               </div>
+              <div id="wrap-resi-awal" class="grup-input tersembunyi" style="max-width:460px">
+                <label for="input-resi-awal">Nomor Resi (Opsional — boleh dikosongkan jika belum ada)</label>
+                <div class="input-dengan-aksi">
+                  <input type="text" id="input-resi-awal" placeholder="Scan atau ketik nomor resi (kosongkan jika menyusul)...">
+                  <button type="button" id="btn-cam-resi-awal" class="tombol tombol-sekunder tombol-ikon" title="Scan Resi dengan Kamera">
+                    <svg class="ikon"><use href="#ic-scan"/></svg>
+                  </button>
+                </div>
+                <small id="deteksi-eks-resi-awal" class="teks-redup"></small>
+              </div>
               <div class="baris-aksi-panel">
                 <button type="button" id="btn-mulai-packing-baru" class="tombol tombol-utama">Mulai Packing</button>
                 <button type="button" id="btn-tambah-paket-order" class="tombol tombol-sekunder">
@@ -969,9 +979,9 @@
           </div>
         </div>
         <div class="grup-input">
-          <label for="fb-no-resi">Nomor Resi *</label>
+          <label for="fb-no-resi">Nomor Resi (Opsional — boleh menyusul)</label>
           <div class="input-dengan-aksi">
-            <input type="text" id="fb-no-resi" placeholder="Scan atau ketik nomor resi..." required>
+            <input type="text" id="fb-no-resi" placeholder="Scan atau ketik nomor resi (boleh kosong)...">
             <button type="button" id="btn-cam-fb-resi" class="tombol tombol-sekunder tombol-ikon" title="Scan Kamera">
               <svg class="ikon"><use href="#ic-scan"/></svg>
             </button>
@@ -1024,7 +1034,7 @@
         <input type="hidden" id="kor-id">
         <div class="grup-input">
           <label for="kor-resi">Nomor Resi</label>
-          <input type="text" id="kor-resi" required>
+          <input type="text" id="kor-resi" placeholder="Kosongkan jika belum ada resi">
         </div>
         <div class="grup-input">
           <label for="kor-ekspedisi">Ekspedisi</label>
@@ -1052,7 +1062,41 @@
     </div>
   </div>
 
-  <div id="modal-detail-batch" class="modal-overlay tersembunyi">
+  <div id="modal-update-resi" class="modal-overlay tersembunyi">
+    <div class="modal-kotak">
+      <div class="modal-header">
+        <h3 id="judul-modal-ur">Isi / Update Nomor Resi</h3>
+        <button type="button" class="tombol-tutup" data-tutup="modal-update-resi">&times;</button>
+      </div>
+      <form id="form-update-resi">
+        <input type="hidden" id="ur-id">
+        <div class="grup-input">
+          <label for="ur-info">Paket / Nomor Pesanan</label>
+          <input type="text" id="ur-info" readonly>
+        </div>
+        <div class="grup-input">
+          <label for="ur-resi">Nomor Resi *</label>
+          <div class="input-dengan-aksi">
+            <input type="text" id="ur-resi" placeholder="Scan atau ketik nomor resi..." required>
+            <button type="button" id="btn-cam-ur-resi" class="tombol tombol-sekunder tombol-ikon" title="Scan Resi dengan Kamera">
+              <svg class="ikon"><use href="#ic-scan"/></svg>
+            </button>
+          </div>
+          <small id="ur-deteksi-eks" class="teks-redup"></small>
+        </div>
+        <div class="grup-input">
+          <label for="ur-ekspedisi">Ekspedisi</label>
+          <input type="text" id="ur-ekspedisi" placeholder="Otomatis terdeteksi dari resi (opsional)">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="tombol tombol-sekunder" data-tutup="modal-update-resi">Batal</button>
+          <button type="submit" id="btn-simpan-ur" class="tombol tombol-utama">Simpan Resi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+    <div id="modal-detail-batch" class="modal-overlay tersembunyi">
     <div class="modal-kotak modal-lebar">
       <div class="modal-header">
         <h3 id="judul-detail-batch">Detail Batch</h3>
@@ -1278,7 +1322,7 @@
       let cls = 'badge-abu';
       if (s === 'Sudah Diserahkan' || s === 'Aktif' || s === 'Disetujui') cls = 'badge-hijau';
       else if (s === 'Siap Dikirim' || s === 'Sedang Dipacking' || s === 'Dalam Proses Serah Terima') cls = 'badge-biru';
-      else if (s === 'Bermasalah' || s === 'DATA MINIMUM' || s === 'Draft' || s === 'Menunggu ACC') cls = 'badge-kuning';
+      else if (s === 'Bermasalah' || s === 'DATA MINIMUM' || s === 'BELUM ADA RESI' || s === 'Draft' || s === 'Menunggu ACC') cls = 'badge-kuning';
       else if (s === 'Dibatalkan' || s === 'Nonaktif' || s === 'Ditolak') cls = 'badge-merah';
       return `<span class="badge ${cls}">${esc(s)}</span>`;
     }
@@ -1304,7 +1348,7 @@
 
     function deteksiJenisKode(kode) {
       const k = String(kode || '').trim();
-      const polaInternal = /^(UM|PO)\.\d{6}\.[A-Z0-9]{2,}$/i;
+      const polaInternal = /^(UM|PO|SO)\.\d{6}\.[A-Z0-9]{2,}$/i;
       const polaShopee = /^2\d(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])[A-Z0-9]{7,12}$/i;
       if (polaInternal.test(k)) return { jenis: 'PESANAN', label: 'Nomor Pesanan Internal (' + k.slice(0, 2).toUpperCase() + ')' };
       if (polaShopee.test(k)) return { jenis: 'PESANAN', label: 'Nomor Pesanan Shopee' };
@@ -1391,8 +1435,10 @@
             STATE.kamera.lastTime = now;
 
             if (STATE.kamera.mode === 'single') {
+              STATE.kamera.busy = true;
               bunyiBeep(true);
               await tutupKamera(true);
+              STATE.kamera.busy = false;
               if (STATE.kamera.callback) STATE.kamera.callback(code);
             } else {
               STATE.kamera.busy = true;
@@ -1629,6 +1675,12 @@
     // ===== AKHIR BLOK: SCRIPT_M1 =====
 
     // ===== BLOK: SCRIPT_M2 =====
+    let _scanCariTimer = null;
+    let _scanLastTime = 0;
+    let _scanLastLen = 0;
+    let _scanFastStreak = 0;
+    let _sedangCariPesanan = false;
+
     async function loadPacking() {
       const tb = document.querySelector('#tabel-packing tbody');
       tb.innerHTML = '<tr><td colspan="9" class="kosong">Memuat...</td></tr>';
@@ -1661,22 +1713,28 @@
         return;
       }
       tb.innerHTML = filtered.map(r => {
+        const resiKosong = !String(r.NomorResi || '').trim();
+        const terkunci = r.StatusPacking === 'Sudah Diserahkan' || r.StatusPacking === 'Dibatalkan';
         const btnSelesai = r.StatusPacking === 'Sedang Dipacking'
           ? `<button type="button" class="tombol tombol-sukses tombol-kecil" onclick="aksiSelesaiPacking('${esc(r.ID)}')">Selesai</button>` : '';
+        const btnResi = (!terkunci && (resiKosong || isAdmin))
+          ? `<button type="button" class="tombol ${resiKosong ? 'tombol-utama' : 'tombol-sekunder'} tombol-kecil" onclick="bukaUpdateResi('${esc(r.ID)}')">${resiKosong ? 'Isi Resi' : 'Update Resi'}</button>` : '';
         const btnTambah = `<button type="button" class="tombol tombol-sekunder tombol-kecil" onclick="bukaTambahPaket('${esc(r.NomorPesanan)}')">+ Paket</button>`;
         const btnKoreksi = isAdmin
           ? `<button type="button" class="tombol tombol-peringatan tombol-kecil" onclick="bukaKoreksi('${esc(r.ID)}')">Koreksi</button>` : '';
-        const minBadge = r.StatusKelengkapanData === 'DATA MINIMUM' ? ' ' + badgeStatus('DATA MINIMUM') : '';
+        const extraBadge = r.StatusKelengkapanData === 'DATA MINIMUM'
+          ? ' ' + badgeStatus('DATA MINIMUM')
+          : ((r.StatusKelengkapanData === 'BELUM ADA RESI' || resiKosong) ? ' ' + badgeStatus('BELUM ADA RESI') : '');
         return `<tr>
-          <td><strong>${esc(r.PackageID)}</strong>${minBadge}</td>
+          <td><strong>${esc(r.PackageID)}</strong>${extraBadge}</td>
           <td>${esc(r.NomorPesanan)}</td>
-          <td>${esc(r.NomorResi)}</td>
+          <td>${resiKosong ? '<span class="teks-redup">Belum diisi</span>' : esc(r.NomorResi)}</td>
           <td>${esc(r.Ekspedisi || '-')}</td>
           <td>${esc(r.TotalPC || '-')}</td>
           <td>${badgeStatus(r.StatusPacking)}</td>
           <td>${esc(r.NamaStaffPacking || '-')}</td>
           <td><small>M: ${esc(r.PackingStartedAt || '-')}<br>S: ${esc(r.PackingCompletedAt || '-')}</small></td>
-          <td><div class="baris-aksi-panel">${btnSelesai}${btnTambah}${btnKoreksi}</div></td>
+          <td><div class="baris-aksi-panel">${btnSelesai}${btnResi}${btnTambah}${btnKoreksi}</div></td>
         </tr>`;
       }).join('');
     }
@@ -1686,25 +1744,51 @@
     });
 
     async function cariPesanan() {
+      if (_sedangCariPesanan) return;
+      if (_scanCariTimer) { clearTimeout(_scanCariTimer); _scanCariTimer = null; }
       const inp = document.getElementById('input-cari-pesanan');
+      const btn = document.getElementById('btn-cari-pesanan');
       const q = inp.value.trim();
       if (!q) return toast('Masukkan nomor pesanan, faktur, atau resi.', 'peringatan');
-      const r = await panggil('cariPesananSumber', q);
-      if (!r.ok) return toast(r.pesan, 'error');
-      if (!r.data.ditemukan) {
-        document.getElementById('hasil-cari-pesanan').classList.add('tersembunyi');
-        bukaFallbackDenganKode(q);
-        return;
+
+      _sedangCariPesanan = true;
+      btn.disabled = true;
+      btn.textContent = 'Mencari...';
+      try {
+        const r = await panggil('cariPesananSumber', q);
+        if (!r.ok) return toast(r.pesan, 'error');
+        if (!r.data.ditemukan) {
+          document.getElementById('hasil-cari-pesanan').classList.add('tersembunyi');
+          bukaFallbackDenganKode(q);
+          return;
+        }
+        STATE.pesananDitemukan = r.data;
+        const eks = r.data.Ekspedisi || deteksiEkspedisiDariResi(r.data.NomorResi);
+        STATE.pesananDitemukan.Ekspedisi = eks;
+        const resiAda = String(r.data.NomorResi || '').trim();
+
+        document.getElementById('res-no-pesanan').textContent = r.data.NomorPesanan || '-';
+        document.getElementById('res-no-resi').innerHTML = resiAda ? esc(resiAda) : badgeStatus('BELUM ADA RESI');
+        document.getElementById('res-ekspedisi').textContent = eks || '-';
+        document.getElementById('res-total-pc').textContent = r.data.TotalPC || '-';
+        document.getElementById('res-status-induk').textContent = r.data.StatusInduk || '-';
+
+        const wrapResiAwal = document.getElementById('wrap-resi-awal');
+        const inpResiAwal = document.getElementById('input-resi-awal');
+        const infoEksAwal = document.getElementById('deteksi-eks-resi-awal');
+        inpResiAwal.value = '';
+        infoEksAwal.textContent = '';
+        wrapResiAwal.classList.toggle('tersembunyi', !!resiAda);
+
+        document.getElementById('hasil-cari-pesanan').classList.remove('tersembunyi');
+        if (!resiAda) {
+          setTimeout(() => inpResiAwal.focus(), 60);
+        }
+      } finally {
+        _sedangCariPesanan = false;
+        btn.disabled = false;
+        btn.textContent = 'Cari';
       }
-      STATE.pesananDitemukan = r.data;
-      const eks = r.data.Ekspedisi || deteksiEkspedisiDariResi(r.data.NomorResi);
-      STATE.pesananDitemukan.Ekspedisi = eks;
-      document.getElementById('res-no-pesanan').textContent = r.data.NomorPesanan || '-';
-      document.getElementById('res-no-resi').textContent = r.data.NomorResi || '-';
-      document.getElementById('res-ekspedisi').textContent = eks || '-';
-      document.getElementById('res-total-pc').textContent = r.data.TotalPC || '-';
-      document.getElementById('res-status-induk').textContent = r.data.StatusInduk || '-';
-      document.getElementById('hasil-cari-pesanan').classList.remove('tersembunyi');
     }
 
     function bukaFallbackDenganKode(kode) {
@@ -1716,7 +1800,7 @@
         info.classList.remove('tersembunyi');
         if (det.jenis === 'PESANAN') {
           document.getElementById('fb-no-pesanan').value = kode;
-          info.innerHTML = `<strong>${esc(det.label)}</strong> terdeteksi otomatis. Silakan scan atau ketik <strong>Nomor Resi</strong>.`;
+          info.innerHTML = `<strong>${esc(det.label)}</strong> terdeteksi otomatis. Scan/ketik <strong>Nomor Resi</strong> atau kosongkan jika menyusul.`;
           bukaModal('modal-fallback');
           setTimeout(() => document.getElementById('fb-no-resi').focus(), 80);
         } else {
@@ -1751,13 +1835,83 @@
     }
 
     document.getElementById('btn-cari-pesanan').addEventListener('click', cariPesanan);
-    document.getElementById('input-cari-pesanan').addEventListener('keydown', (e) => { if (e.key === 'Enter') cariPesanan(); });
+
+    // Deteksi otomatis hasil scan barcode scanner eksternal (ketikan super cepat / paste)
+    // tanpa mengganggu ketikan manual (ketik manual tetap tunggu Enter / klik Cari)
+    document.getElementById('input-cari-pesanan').addEventListener('input', (e) => {
+      const now = Date.now();
+      const val = e.target.value.trim();
+      const len = val.length;
+      const deltaTime = now - _scanLastTime;
+      const deltaLen = len - _scanLastLen;
+
+      if (_scanCariTimer) { clearTimeout(_scanCariTimer); _scanCariTimer = null; }
+
+      if (len === 0) {
+        _scanFastStreak = 0;
+        _scanLastLen = 0;
+        _scanLastTime = now;
+        return;
+      }
+
+      if (deltaLen >= 5) {
+        _scanFastStreak = 6;
+      } else if (deltaLen > 0 && _scanLastTime > 0 && deltaTime < 80) {
+        _scanFastStreak++;
+      } else {
+        _scanFastStreak = 0;
+      }
+
+      _scanLastTime = now;
+      _scanLastLen = len;
+
+      if (_scanFastStreak >= 4 && len >= 6) {
+        _scanCariTimer = setTimeout(() => {
+          _scanCariTimer = null;
+          _scanFastStreak = 0;
+          cariPesanan();
+        }, 280);
+      }
+    });
+
+    document.getElementById('input-cari-pesanan').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || (e.key === 'Tab' && _scanFastStreak >= 3)) {
+        e.preventDefault();
+        if (_scanCariTimer) { clearTimeout(_scanCariTimer); _scanCariTimer = null; }
+        _scanFastStreak = 0;
+        cariPesanan();
+      }
+    });
+
     document.getElementById('btn-scan-pesanan').addEventListener('click', () => {
       bukaKamera('single', (code) => {
-        document.getElementById('input-cari-pesanan').value = code;
+        const inp = document.getElementById('input-cari-pesanan');
+        inp.value = code;
+        _scanLastLen = code.length;
+        _scanFastStreak = 0;
         cariPesanan();
       });
     });
+
+    document.getElementById('btn-cam-resi-awal').addEventListener('click', () => {
+      bukaKamera('single', (code) => {
+        const inp = document.getElementById('input-resi-awal');
+        inp.value = code;
+        const eks = deteksiEkspedisiDariResi(code);
+        document.getElementById('deteksi-eks-resi-awal').textContent = eks ? 'Ekspedisi terdeteksi: ' + eks : '';
+      });
+    });
+    document.getElementById('input-resi-awal').addEventListener('input', (e) => {
+      const eks = deteksiEkspedisiDariResi(e.target.value);
+      document.getElementById('deteksi-eks-resi-awal').textContent = eks ? 'Ekspedisi terdeteksi: ' + eks : '';
+    });
+    document.getElementById('input-resi-awal').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById('btn-mulai-packing-baru').click();
+      }
+    });
+
     document.getElementById('btn-buka-fallback').addEventListener('click', () => bukaFallbackDenganKode(''));
     document.getElementById('btn-cam-fb-pesanan').addEventListener('click', () => bukaKamera('single', isiKolomFallbackCerdas));
     document.getElementById('btn-cam-fb-resi').addEventListener('click', () => bukaKamera('single', isiKolomFallbackCerdas));
@@ -1786,8 +1940,6 @@
           inpR.focus();
         } else if (!inpP.value.trim()) {
           e.preventDefault(); inpP.focus();
-        } else if (!inpR.value.trim()) {
-          e.preventDefault(); inpR.focus();
         }
       });
     });
@@ -1806,16 +1958,23 @@
       }
       document.getElementById('hasil-cari-pesanan').classList.add('tersembunyi');
       document.getElementById('input-cari-pesanan').value = '';
+      document.getElementById('input-resi-awal').value = '';
+      _scanLastLen = 0;
+      _scanFastStreak = 0;
       delete STATE.cacheMenu.m1;
       await loadPacking();
+      document.getElementById('input-cari-pesanan').focus();
     }
 
     document.getElementById('btn-mulai-packing-baru').addEventListener('click', () => {
       if (!STATE.pesananDitemukan) return;
       const d = STATE.pesananDitemukan;
+      const resiInput = document.getElementById('input-resi-awal').value.trim();
+      const resiFinal = String(d.NomorResi || '').trim() || resiInput;
+      const eksFinal = d.Ekspedisi || deteksiEkspedisiDariResi(resiFinal);
       prosesMulaiPacking({
-        NomorPesanan: d.NomorPesanan, NomorFaktur: d.NomorFaktur, NomorResi: d.NomorResi,
-        Ekspedisi: d.Ekspedisi, TotalPC: d.TotalPC, MetodeInput: 'SCAN'
+        NomorPesanan: d.NomorPesanan, NomorFaktur: d.NomorFaktur, NomorResi: resiFinal,
+        Ekspedisi: eksFinal, TotalPC: d.TotalPC, MetodeInput: 'SCAN'
       }, document.getElementById('btn-mulai-packing-baru'));
     });
 
@@ -1828,6 +1987,57 @@
         NomorPesanan: np, NomorResi: nr, Ekspedisi: eks, MetodeInput: 'FALLBACK'
       }, document.getElementById('btn-simpan-fallback'));
       tutupModal('modal-fallback');
+    });
+
+    window.bukaUpdateResi = function (id) {
+      const row = STATE.packingRows.find(x => x.ID === id);
+      if (!row) return;
+      const resiKosong = !String(row.NomorResi || '').trim();
+      document.getElementById('judul-modal-ur').textContent = resiKosong ? 'Isi Nomor Resi' : 'Update Nomor Resi';
+      document.getElementById('ur-id').value = row.ID;
+      document.getElementById('ur-info').value = row.PackageID + ' — ' + row.NomorPesanan;
+      document.getElementById('ur-resi').value = row.NomorResi || '';
+      document.getElementById('ur-ekspedisi').value = row.Ekspedisi || '';
+      document.getElementById('ur-deteksi-eks').textContent = '';
+      bukaModal('modal-update-resi');
+      setTimeout(() => document.getElementById('ur-resi').focus(), 80);
+    };
+
+    document.getElementById('btn-cam-ur-resi').addEventListener('click', () => {
+      bukaKamera('single', (code) => {
+        document.getElementById('ur-resi').value = code;
+        const eks = deteksiEkspedisiDariResi(code);
+        document.getElementById('ur-deteksi-eks').textContent = eks ? 'Ekspedisi terdeteksi: ' + eks : '';
+        if (eks && !document.getElementById('ur-ekspedisi').value.trim()) {
+          document.getElementById('ur-ekspedisi').value = eks;
+        }
+      });
+    });
+
+    document.getElementById('ur-resi').addEventListener('input', (e) => {
+      const eks = deteksiEkspedisiDariResi(e.target.value);
+      document.getElementById('ur-deteksi-eks').textContent = eks ? 'Ekspedisi terdeteksi: ' + eks : '';
+      if (eks && !document.getElementById('ur-ekspedisi').value.trim()) {
+        document.getElementById('ur-ekspedisi').value = eks;
+      }
+    });
+
+    document.getElementById('form-update-resi').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('btn-simpan-ur');
+      btn.disabled = true;
+      const r = await panggil('updateResiPacking', {
+        ID: document.getElementById('ur-id').value,
+        NomorResi: document.getElementById('ur-resi').value.trim(),
+        Ekspedisi: document.getElementById('ur-ekspedisi').value.trim()
+      });
+      btn.disabled = false;
+      if (!r.ok) return toast(r.pesan, 'error');
+      tutupModal('modal-update-resi');
+      toast('Nomor resi berhasil disimpan.', 'sukses');
+      delete STATE.cacheMenu.m1;
+      delete STATE.cacheMenu.m3;
+      await loadPacking();
     });
 
     window.bukaTambahPaket = function (noPesanan) {
