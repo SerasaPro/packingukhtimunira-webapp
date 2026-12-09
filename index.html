@@ -945,7 +945,30 @@
             </form>
           </div>
 
-          <!-- Daftar Permintaan Ganti Password (Owner: ACC/Tolak; Staff: Status pengajuan sendiri) -->
+          <!-- Pengaturan PIN Persetujuan Owner (Khusus Owner) -->
+          <div id="panel-pin-owner" class="kartu tersembunyi">
+            <h3 class="judul-kartu">PIN Persetujuan Owner (Takedown & Hapus Paket)</h3>
+            <div id="info-status-pin-owner" class="kotak-info" style="margin-top:0;margin-bottom:14px">
+              Memeriksa status PIN persetujuan...
+            </div>
+            <form id="form-pin-owner" style="max-width:440px">
+              <div class="grup-input">
+                <label for="pin-pwd-owner">Password Akun Owner *</label>
+                <input type="password" id="pin-pwd-owner" required>
+              </div>
+              <div class="grup-input">
+                <label for="pin-owner-baru">PIN Baru * (4–8 digit angka)</label>
+                <input type="password" id="pin-owner-baru" inputmode="numeric" pattern="\d{4,8}" minlength="4" maxlength="8" placeholder="Contoh: 246810" required>
+              </div>
+              <div class="grup-input">
+                <label for="pin-owner-konf">Konfirmasi PIN Baru *</label>
+                <input type="password" id="pin-owner-konf" inputmode="numeric" pattern="\d{4,8}" minlength="4" maxlength="8" required>
+              </div>
+              <button type="submit" id="btn-simpan-pin-owner" class="tombol tombol-utama">Simpan PIN Persetujuan</button>
+            </form>
+          </div>
+
+                    <!-- Daftar Permintaan Ganti Password (Owner: ACC/Tolak; Staff: Status pengajuan sendiri) -->
           <div id="panel-pwd-daftar" class="kartu tersembunyi">
             <h3 class="judul-kartu" id="judul-tabel-req-pwd">Permintaan Ganti Password</h3>
             <div class="tabel-wrap">
@@ -1260,7 +1283,37 @@
     </div>
   </div>
 
-  <div id="modal-konfirmasi" class="modal-overlay tersembunyi">
+  <div id="modal-aksi-pin" class="modal-overlay tersembunyi">
+    <div class="modal-kotak">
+      <div class="modal-header">
+        <h3 id="judul-aksi-pin">Persetujuan PIN Owner</h3>
+        <button type="button" class="tombol-tutup" data-tutup="modal-aksi-pin">&times;</button>
+      </div>
+      <div id="info-aksi-pin" class="kotak-info" style="margin-top:0;margin-bottom:14px"></div>
+      <form id="form-aksi-pin">
+        <input type="hidden" id="ap-id">
+        <input type="hidden" id="ap-mode">
+        <div class="grup-input">
+          <label for="ap-paket">Paket / Nomor Pesanan</label>
+          <input type="text" id="ap-paket" readonly>
+        </div>
+        <div class="grup-input">
+          <label for="ap-alasan">Alasan *</label>
+          <textarea id="ap-alasan" rows="2" placeholder="Tuliskan alasan pembatalan / penghapusan..." required></textarea>
+        </div>
+        <div class="grup-input">
+          <label for="ap-pin">PIN Persetujuan Owner *</label>
+          <input type="password" id="ap-pin" inputmode="numeric" autocomplete="off" placeholder="Masukkan PIN dari Owner..." required>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="tombol tombol-sekunder" data-tutup="modal-aksi-pin">Batal</button>
+          <button type="submit" id="btn-submit-aksi-pin" class="tombol tombol-bahaya">Konfirmasi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+    <div id="modal-konfirmasi" class="modal-overlay tersembunyi">
     <div class="modal-kotak modal-kecil">
       <div class="modal-header">
         <h3 id="konf-judul">Konfirmasi</h3>
@@ -1374,7 +1427,7 @@
       if (s === 'Sudah Diserahkan' || s === 'Aktif' || s === 'Disetujui') cls = 'badge-hijau';
       else if (s === 'Siap Dikirim' || s === 'Sedang Dipacking' || s === 'Dalam Proses Serah Terima') cls = 'badge-biru';
       else if (s === 'Bermasalah' || s === 'DATA MINIMUM' || s === 'BELUM ADA RESI' || s === 'Draft' || s === 'Menunggu ACC') cls = 'badge-kuning';
-      else if (s === 'Dibatalkan' || s === 'Nonaktif' || s === 'Ditolak') cls = 'badge-merah';
+      else if (s === 'Dibatalkan' || s === 'Nonaktif' || s === 'Ditolak' || s === 'Takedown' || s === 'Hapus Paket') cls = 'badge-merah';
       return `<span class="badge ${cls}">${esc(s)}</span>`;
     }
 
@@ -1775,6 +1828,9 @@
         const btnTambah = `<button type="button" class="tombol tombol-sekunder tombol-kecil" onclick="bukaTambahPaket('${esc(r.NomorPesanan)}')">+ Paket</button>`;
         const btnKoreksi = isAdmin
           ? `<button type="button" class="tombol tombol-peringatan tombol-kecil" onclick="bukaKoreksi('${esc(r.ID)}')">Koreksi</button>` : '';
+        const btnTakedown = r.StatusPacking !== 'Dibatalkan'
+          ? `<button type="button" class="tombol tombol-peringatan tombol-kecil" onclick="bukaAksiPin('${esc(r.ID)}','takedown')">Takedown</button>` : '';
+        const btnHapus = `<button type="button" class="tombol tombol-bahaya tombol-kecil" onclick="bukaAksiPin('${esc(r.ID)}','hapus')">Hapus</button>`;
         const extraBadge = r.StatusKelengkapanData === 'DATA MINIMUM'
           ? ' ' + badgeStatus('DATA MINIMUM')
           : ((r.StatusKelengkapanData === 'BELUM ADA RESI' || resiKosong) ? ' ' + badgeStatus('BELUM ADA RESI') : '');
@@ -1787,7 +1843,7 @@
           <td>${badgeStatus(r.StatusPacking)}</td>
           <td>${esc(r.NamaStaffPacking || '-')}</td>
           <td><small>M: ${esc(r.PackingStartedAt || '-')}<br>S: ${esc(r.PackingCompletedAt || '-')}</small></td>
-          <td><div class="baris-aksi-panel">${btnSelesai}${btnResi}${btnTambah}${btnKoreksi}</div></td>
+          <td><div class="baris-aksi-panel">${btnSelesai}${btnResi}${btnTambah}${btnKoreksi}${btnTakedown}${btnHapus}</div></td>
         </tr>`;
       }).join('');
     }
@@ -2159,6 +2215,54 @@
       toast('Koreksi berhasil disimpan dan dicatat ke Activity Log.', 'sukses');
       delete STATE.cacheMenu.m1;
       await loadPacking();
+    });
+
+    window.bukaAksiPin = function (id, mode) {
+      const row = STATE.packingRows.find(x => x.ID === id) || STATE.resiKosongRows.find(x => x.ID === id);
+      if (!row) return;
+      const isHapus = mode === 'hapus';
+      document.getElementById('form-aksi-pin').reset();
+      document.getElementById('ap-id').value = row.ID;
+      document.getElementById('ap-mode').value = mode;
+      document.getElementById('ap-paket').value = row.PackageID + ' — ' + row.NomorPesanan + (row.NomorResi ? ' (' + row.NomorResi + ')' : ' (Tanpa Resi)');
+      document.getElementById('judul-aksi-pin').textContent = isHapus
+        ? 'Hapus Paket dari Daftar'
+        : 'Takedown (Batal Packing & Kirim)';
+      document.getElementById('info-aksi-pin').innerHTML = isHapus
+        ? 'Paket akan <strong>dihilangkan dari daftar Packing & Paket Keluar</strong> (jejak tetap tercatat di Activity Log). Memerlukan <strong>PIN Persetujuan Owner</strong>.'
+        : 'Status paket akan diubah menjadi <strong>Dibatalkan</strong> dan dikeluarkan dari antrean/pengiriman. Memerlukan <strong>PIN Persetujuan Owner</strong>.';
+      const btn = document.getElementById('btn-submit-aksi-pin');
+      btn.textContent = isHapus ? 'Hapus Paket' : 'Konfirmasi Takedown';
+      btn.className = isHapus ? 'tombol tombol-bahaya' : 'tombol tombol-peringatan';
+      bukaModal('modal-aksi-pin');
+      setTimeout(() => document.getElementById('ap-alasan').focus(), 80);
+    };
+
+    document.getElementById('form-aksi-pin').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const mode = document.getElementById('ap-mode').value;
+      const aksi = mode === 'hapus' ? 'hapusPacking' : 'takedownPacking';
+      const btn = document.getElementById('btn-submit-aksi-pin');
+      btn.disabled = true;
+      const r = await panggil(aksi, {
+        ID: document.getElementById('ap-id').value,
+        Alasan: document.getElementById('ap-alasan').value.trim(),
+        PinOwner: document.getElementById('ap-pin').value.trim()
+      });
+      btn.disabled = false;
+      if (!r.ok) return toast(r.pesan, 'error');
+      tutupModal('modal-aksi-pin');
+      toast(mode === 'hapus' ? 'Paket berhasil dihapus dari daftar.' : 'Paket berhasil di-takedown (dibatalkan).', 'sukses');
+      delete STATE.cacheMenu.m1;
+      delete STATE.cacheMenu.m2;
+      delete STATE.cacheMenu.m3;
+      delete STATE.cacheMenu.m4;
+      delete STATE.cacheMenu.m10;
+      if (STATE.menuAktif === 'm10') {
+        await loadResiKosong();
+      } else {
+        await loadPacking();
+      }
     });
     // ===== AKHIR BLOK: SCRIPT_M2 =====
 
@@ -2544,8 +2648,12 @@
 
       document.getElementById('panel-pwd-langsung').classList.toggle('tersembunyi', !isLangsung);
       document.getElementById('panel-pwd-ajukan').classList.toggle('tersembunyi', isLangsung);
+      document.getElementById('panel-pin-owner').classList.toggle('tersembunyi', !isOwner);
       document.getElementById('panel-pwd-daftar').classList.toggle('tersembunyi', role === 'Supervisor');
 
+      if (isOwner) {
+        loadStatusPinOwner();
+      }
       if (role === 'Supervisor') return;
 
       document.getElementById('judul-tabel-req-pwd').textContent = isOwner
@@ -2624,6 +2732,35 @@
         }
       );
     };
+
+    async function loadStatusPinOwner() {
+      const box = document.getElementById('info-status-pin-owner');
+      const r = await panggil('cekStatusPinOwner');
+      if (!r.ok) {
+        box.textContent = 'Gagal memuat status PIN: ' + r.pesan;
+        return;
+      }
+      box.innerHTML = r.data.sudahDiatur
+        ? 'PIN Persetujuan Owner <strong>sudah diatur</strong>. Isi form di bawah jika ingin mengganti PIN.'
+        : 'PIN belum diubah — saat ini masih memakai PIN bawaan <strong>123456</strong>. Segera ganti dengan PIN rahasia Owner.';
+    }
+
+    document.getElementById('form-pin-owner').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const pwd = document.getElementById('pin-pwd-owner').value;
+      const pinBaru = document.getElementById('pin-owner-baru').value.trim();
+      const pinKonf = document.getElementById('pin-owner-konf').value.trim();
+      if (!/^\d{4,8}$/.test(pinBaru)) return toast('PIN harus berupa 4–8 digit angka.', 'peringatan');
+      if (pinBaru !== pinKonf) return toast('Konfirmasi PIN baru tidak cocok.', 'peringatan');
+      const btn = document.getElementById('btn-simpan-pin-owner');
+      btn.disabled = true;
+      const r = await panggil('simpanPinOwner', pwd, pinBaru);
+      btn.disabled = false;
+      if (!r.ok) return toast(r.pesan, 'error');
+      document.getElementById('form-pin-owner').reset();
+      toast('PIN Persetujuan Owner berhasil disimpan.', 'sukses');
+      loadStatusPinOwner();
+    });
     // ===== AKHIR BLOK: SCRIPT_M9 =====
 
     // ===== BLOK: SCRIPT_M10 =====
