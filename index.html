@@ -272,6 +272,36 @@
       background: var(--bg); border-radius: 0 var(--radius) var(--radius) 0;
     }
     .linimasa-waktu { font-size: 12px; font-weight: 700; color: var(--primary); }
+    .gabungan-box {
+      margin-bottom: 14px; padding: 12px 14px;
+      border-radius: var(--radius); background: var(--surface); border: 1px dashed var(--border);
+    }
+    .gabungan-header {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 10px;
+    }
+    .toggle-gabungan {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 13px; font-weight: 600; color: var(--primary-dark);
+      cursor: pointer; user-select: none;
+    }
+    .toggle-gabungan input[type="checkbox"] {
+      width: 18px; height: 18px; min-height: 18px; accent-color: var(--primary); cursor: pointer;
+    }
+    .chip-list {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px;
+    }
+    .chip-item {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 999px;
+      background: var(--primary-soft); color: var(--primary-dark);
+      border: 1px solid #BFDBFE; font-size: 12px; font-weight: 600;
+    }
+    .chip-hapus {
+      border: none; background: transparent; color: var(--primary-dark);
+      font-size: 15px; line-height: 1; cursor: pointer; padding: 0 2px;
+    }
+    .chip-hapus:hover { color: var(--danger); }
     /* ===== AKHIR BLOK: KOMPONEN_CSS ===== */
 
     /* ===== BLOK: MODAL_TOAST_CSS ===== */
@@ -610,6 +640,28 @@
                   </button>
                 </div>
                 <small id="deteksi-eks-resi-awal" class="teks-redup"></small>
+              </div>
+              <div class="gabungan-box" style="max-width:560px">
+                <div class="gabungan-header">
+                  <div>
+                    <strong>Apakah ada Gabungan?</strong>
+                    <small class="teks-redup"> (Opsional — tidak wajib diisi, tetap 1 resi)</small>
+                  </div>
+                  <label class="toggle-gabungan">
+                    <input type="checkbox" id="cek-gabungan-awal">
+                    <span>Iya, ada gabungan</span>
+                  </label>
+                </div>
+                <div id="wrap-gabungan-awal" class="tersembunyi" style="margin-top:10px">
+                  <div class="input-dengan-aksi">
+                    <input type="text" id="input-gabungan-awal" placeholder="Scan atau ketik no. pesanan gabungan (bisa lebih dari 1)...">
+                    <button type="button" id="btn-cam-gabungan-awal" class="tombol tombol-sekunder tombol-ikon" title="Scan Pesanan Gabungan">
+                      <svg class="ikon"><use href="#ic-scan"/></svg>
+                    </button>
+                    <button type="button" id="btn-add-gabungan-awal" class="tombol tombol-sekunder">Tambah</button>
+                  </div>
+                  <div id="list-gabungan-awal" class="chip-list"></div>
+                </div>
               </div>
               <div class="baris-aksi-panel">
                 <button type="button" id="btn-mulai-packing-baru" class="tombol tombol-utama">Mulai Packing</button>
@@ -1080,6 +1132,28 @@
           </div>
           <small id="fb-deteksi-eks" class="teks-redup"></small>
         </div>
+        <div class="gabungan-box">
+          <div class="gabungan-header">
+            <div>
+              <strong>Apakah ada Gabungan?</strong>
+              <small class="teks-redup"> (Opsional — tetap 1 resi)</small>
+            </div>
+            <label class="toggle-gabungan">
+              <input type="checkbox" id="cek-gabungan-fb">
+              <span>Iya, ada gabungan</span>
+            </label>
+          </div>
+          <div id="wrap-gabungan-fb" class="tersembunyi" style="margin-top:10px">
+            <div class="input-dengan-aksi">
+              <input type="text" id="input-gabungan-fb" placeholder="Scan atau ketik no. pesanan gabungan...">
+              <button type="button" id="btn-cam-gabungan-fb" class="tombol tombol-sekunder tombol-ikon" title="Scan Pesanan Gabungan">
+                <svg class="ikon"><use href="#ic-scan"/></svg>
+              </button>
+              <button type="button" id="btn-add-gabungan-fb" class="tombol tombol-sekunder">Tambah</button>
+            </div>
+            <div id="list-gabungan-fb" class="chip-list"></div>
+          </div>
+        </div>
         <div class="modal-footer">
           <button type="button" class="tombol tombol-sekunder" data-tutup="modal-fallback">Batal</button>
           <button type="submit" id="btn-simpan-fallback" class="tombol tombol-utama">Mulai Packing (Fallback)</button>
@@ -1374,6 +1448,8 @@
       cacheMenu: {},
       packingRows: [],
       resiKosongRows: [],
+      gabunganAwal: [],
+      gabunganFb: [],
       pesananDitemukan: null,
       paketKeluar: { siapKirim: [], batchAktif: null, antreanBatch: [], riwayatBatch: [] },
       laporanJenis: 'packing',
@@ -1863,9 +1939,11 @@
         const btnTakedown = r.StatusPacking !== 'Dibatalkan'
           ? `<button type="button" class="tombol tombol-peringatan tombol-kecil" onclick="bukaAksiPin('${esc(r.ID)}','takedown')">Takedown</button>` : '';
         const btnHapus = `<button type="button" class="tombol tombol-bahaya tombol-kecil" onclick="bukaAksiPin('${esc(r.ID)}','hapus')">Hapus</button>`;
-        const extraBadge = r.StatusKelengkapanData === 'DATA MINIMUM'
+        const daftarNoP = String(r.NomorPesanan || '').split(',').map(s => s.trim()).filter(Boolean);
+        const gabBadge = daftarNoP.length > 1 ? ' <span class="badge badge-biru">GABUNGAN (' + daftarNoP.length + ')</span>' : '';
+        const extraBadge = (r.StatusKelengkapanData === 'DATA MINIMUM'
           ? ' ' + badgeStatus('DATA MINIMUM')
-          : ((r.StatusKelengkapanData === 'BELUM ADA RESI' || resiKosong) ? ' ' + badgeStatus('BELUM ADA RESI') : '');
+          : ((r.StatusKelengkapanData === 'BELUM ADA RESI' || resiKosong) ? ' ' + badgeStatus('BELUM ADA RESI') : '')) + gabBadge;
         return `<tr>
           <td><strong>${esc(r.PackageID)}</strong>${extraBadge}</td>
           <td>${esc(r.NomorPesanan)}</td>
@@ -1935,6 +2013,7 @@
         inpResiAwal.value = '';
         infoEksAwal.textContent = '';
         wrapResiAwal.classList.toggle('tersembunyi', !!resiAda);
+        resetGabungan('awal');
 
         document.getElementById('hasil-cari-pesanan').classList.remove('tersembunyi');
         if (!resiAda) {
@@ -1949,6 +2028,7 @@
 
     function bukaFallbackDenganKode(kode) {
       document.getElementById('form-fallback').reset();
+      resetGabungan('fb');
       document.getElementById('fb-deteksi-eks').textContent = '';
       const info = document.getElementById('fb-info-deteksi');
       if (kode) {
@@ -2125,6 +2205,8 @@
       document.getElementById('hasil-cari-pesanan').classList.add('tersembunyi');
       document.getElementById('input-cari-pesanan').value = '';
       document.getElementById('input-resi-awal').value = '';
+      resetGabungan('awal');
+      resetGabungan('fb');
       _scanLastLen = 0;
       _scanFastStreak = 0;
       delete STATE.cacheMenu.m1;
@@ -2134,15 +2216,154 @@
       return true;
     }
 
+    function ambilDaftarGabungan(mode) {
+      const isAwal = mode === 'awal';
+      const cek = document.getElementById(isAwal ? 'cek-gabungan-awal' : 'cek-gabungan-fb');
+      if (!cek || !cek.checked) return [];
+      const inp = document.getElementById(isAwal ? 'input-gabungan-awal' : 'input-gabungan-fb');
+      const sisa = inp ? inp.value.trim() : '';
+      if (sisa) tambahKodeGabungan(mode, sisa, true);
+      return [...(isAwal ? STATE.gabunganAwal : STATE.gabunganFb)];
+    }
+
+    function resetGabungan(mode) {
+      const isAwal = mode === 'awal';
+      if (isAwal) STATE.gabunganAwal = []; else STATE.gabunganFb = [];
+      const cek = document.getElementById(isAwal ? 'cek-gabungan-awal' : 'cek-gabungan-fb');
+      const wrap = document.getElementById(isAwal ? 'wrap-gabungan-awal' : 'wrap-gabungan-fb');
+      const inp = document.getElementById(isAwal ? 'input-gabungan-awal' : 'input-gabungan-fb');
+      if (cek) cek.checked = false;
+      if (wrap) wrap.classList.add('tersembunyi');
+      if (inp) inp.value = '';
+      renderChipGabungan(mode);
+    }
+
+    function renderChipGabungan(mode) {
+      const isAwal = mode === 'awal';
+      const list = isAwal ? STATE.gabunganAwal : STATE.gabunganFb;
+      const box = document.getElementById(isAwal ? 'list-gabungan-awal' : 'list-gabungan-fb');
+      if (!box) return;
+      box.innerHTML = list.map((kode, idx) =>
+        `<span class="chip-item">${esc(kode)} <button type="button" class="chip-hapus" title="Hapus" onclick="hapusKodeGabungan('${mode}',${idx})">&times;</button></span>`
+      ).join('');
+    }
+
+    window.hapusKodeGabungan = function (mode, idx) {
+      const arr = mode === 'awal' ? STATE.gabunganAwal : STATE.gabunganFb;
+      arr.splice(idx, 1);
+      renderChipGabungan(mode);
+    };
+
+    function tambahKodeGabungan(mode, rawKode, diam = false) {
+      const isAwal = mode === 'awal';
+      const arr = isAwal ? STATE.gabunganAwal : STATE.gabunganFb;
+      const inp = document.getElementById(isAwal ? 'input-gabungan-awal' : 'input-gabungan-fb');
+      const utama = isAwal
+        ? (STATE.pesananDitemukan ? String(STATE.pesananDitemukan.NomorPesanan || '').trim() : '')
+        : document.getElementById('fb-no-pesanan').value.trim();
+
+      const bagian = String(rawKode || '').split(',').map(s => s.trim()).filter(Boolean);
+      if (!bagian.length) return;
+      let ditambah = 0;
+      bagian.forEach(k => {
+        const low = k.toLowerCase();
+        if (utama && low === utama.toLowerCase()) {
+          if (!diam) toast('Nomor pesanan sudah menjadi pesanan utama.', 'peringatan');
+          return;
+        }
+        if (arr.some(x => x.toLowerCase() === low)) {
+          if (!diam) toast('Nomor pesanan gabungan sudah masuk daftar.', 'peringatan');
+          return;
+        }
+        arr.push(k);
+        ditambah++;
+      });
+      if (inp) { inp.value = ''; if (!diam) inp.focus(); }
+      renderChipGabungan(mode);
+      if (ditambah > 0 && !diam) {
+        bunyiBeep(true);
+        toast('Ditambahkan ke gabungan (' + arr.length + ' pesanan tambahan).', 'sukses');
+      }
+    }
+
+    function pasangEventGabungan(mode) {
+      const isAwal = mode === 'awal';
+      const cek = document.getElementById(isAwal ? 'cek-gabungan-awal' : 'cek-gabungan-fb');
+      const wrap = document.getElementById(isAwal ? 'wrap-gabungan-awal' : 'wrap-gabungan-fb');
+      const inp = document.getElementById(isAwal ? 'input-gabungan-awal' : 'input-gabungan-fb');
+      const btnAdd = document.getElementById(isAwal ? 'btn-add-gabungan-awal' : 'btn-add-gabungan-fb');
+      const btnCam = document.getElementById(isAwal ? 'btn-cam-gabungan-awal' : 'btn-cam-gabungan-fb');
+
+      let gTimer = null, gLastTime = 0, gLastLen = 0, gFastStreak = 0;
+
+      cek.addEventListener('change', () => {
+        wrap.classList.toggle('tersembunyi', !cek.checked);
+        if (cek.checked) {
+          setTimeout(() => inp.focus(), 60);
+        } else {
+          if (isAwal) STATE.gabunganAwal = []; else STATE.gabunganFb = [];
+          inp.value = '';
+          renderChipGabungan(mode);
+        }
+      });
+
+      btnAdd.addEventListener('click', () => {
+        if (gTimer) { clearTimeout(gTimer); gTimer = null; }
+        gFastStreak = 0; gLastLen = 0;
+        tambahKodeGabungan(mode, inp.value, false);
+      });
+
+      inp.addEventListener('input', (e) => {
+        const now = Date.now();
+        const val = e.target.value.trim();
+        const len = val.length;
+        const deltaTime = now - gLastTime;
+        const deltaLen = len - gLastLen;
+        if (gTimer) { clearTimeout(gTimer); gTimer = null; }
+        if (len === 0) { gFastStreak = 0; gLastLen = 0; gLastTime = now; return; }
+        if (deltaLen >= 5) gFastStreak = 6;
+        else if (deltaLen > 0 && gLastTime > 0 && deltaTime < 80) gFastStreak++;
+        else gFastStreak = 0;
+        gLastTime = now;
+        gLastLen = len;
+        if (gFastStreak >= 4 && len >= 6) {
+          gTimer = setTimeout(() => {
+            gTimer = null; gFastStreak = 0; gLastLen = 0;
+            tambahKodeGabungan(mode, inp.value, false);
+          }, 280);
+        }
+      });
+
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || (e.key === 'Tab' && gFastStreak >= 3)) {
+          e.preventDefault();
+          if (gTimer) { clearTimeout(gTimer); gTimer = null; }
+          gFastStreak = 0; gLastLen = 0;
+          tambahKodeGabungan(mode, inp.value, false);
+        }
+      });
+
+      btnCam.addEventListener('click', () => {
+        bukaKamera('single', (code) => {
+          tambahKodeGabungan(mode, code, false);
+        });
+      });
+    }
+
+    pasangEventGabungan('awal');
+    pasangEventGabungan('fb');
+
     document.getElementById('btn-mulai-packing-baru').addEventListener('click', () => {
       if (!STATE.pesananDitemukan) return;
       const d = STATE.pesananDitemukan;
       const resiInput = document.getElementById('input-resi-awal').value.trim();
       const resiFinal = String(d.NomorResi || '').trim() || resiInput;
       const eksFinal = d.Ekspedisi || deteksiEkspedisiDariResi(resiFinal);
+      const gabList = ambilDaftarGabungan('awal');
       prosesMulaiPacking({
         NomorPesanan: d.NomorPesanan, NomorFaktur: d.NomorFaktur, NomorResi: resiFinal,
-        Ekspedisi: eksFinal, TotalPC: d.TotalPC, MetodeInput: 'SCAN'
+        Ekspedisi: eksFinal, TotalPC: d.TotalPC, MetodeInput: 'SCAN',
+        PesananGabungan: gabList
       }, document.getElementById('btn-mulai-packing-baru'));
     });
 
@@ -2151,8 +2372,10 @@
       const np = document.getElementById('fb-no-pesanan').value.trim();
       const nr = document.getElementById('fb-no-resi').value.trim();
       const eks = deteksiEkspedisiDariResi(nr);
+      const gabList = ambilDaftarGabungan('fb');
       const ok = await prosesMulaiPacking({
-        NomorPesanan: np, NomorResi: nr, Ekspedisi: eks, MetodeInput: 'FALLBACK'
+        NomorPesanan: np, NomorResi: nr, Ekspedisi: eks, MetodeInput: 'FALLBACK',
+        PesananGabungan: gabList
       }, document.getElementById('btn-simpan-fallback'));
       if (ok) tutupModal('modal-fallback');
     });
@@ -2217,7 +2440,10 @@
     function bukaModalMultiPaket(payload, jmlAktif) {
       _pendingMultiPaket = payload;
       document.getElementById('form-multi-paket').reset();
-      document.getElementById('mp-no-pesanan').value = payload.NomorPesanan || '';
+      const gabInfo = Array.isArray(payload.PesananGabungan) && payload.PesananGabungan.length
+        ? (payload.NomorPesanan + ', ' + payload.PesananGabungan.join(', '))
+        : (payload.NomorPesanan || '');
+      document.getElementById('mp-no-pesanan').value = gabInfo;
       document.getElementById('mp-resi').value = payload.NomorResi || '';
       const eks = deteksiEkspedisiDariResi(payload.NomorResi || '');
       document.getElementById('mp-deteksi-eks').textContent = eks ? 'Ekspedisi terdeteksi: ' + eks : '';
@@ -2949,16 +3175,20 @@
         tb.innerHTML = '<tr><td colspan="7" class="kosong">Semua paket sudah memiliki nomor resi.</td></tr>';
         return;
       }
-      tb.innerHTML = filtered.map(r => `
+      tb.innerHTML = filtered.map(r => {
+        const jmlP = String(r.NomorPesanan || '').split(',').map(s => s.trim()).filter(Boolean).length;
+        const gabBadge = jmlP > 1 ? ' <span class="badge badge-biru">GABUNGAN (' + jmlP + ')</span>' : '';
+        return `
         <tr>
-          <td><strong>${esc(r.PackageID)}</strong> ${badgeStatus('BELUM ADA RESI')}</td>
+          <td><strong>${esc(r.PackageID)}</strong> ${badgeStatus('BELUM ADA RESI')}${gabBadge}</td>
           <td>${esc(r.NomorPesanan)}</td>
           <td>${esc(r.Ekspedisi || '-')}</td>
           <td>${badgeStatus(r.StatusPacking)}</td>
           <td>${esc(r.NamaStaffPacking || '-')}</td>
           <td><small>M: ${esc(r.PackingStartedAt || '-')}<br>S: ${esc(r.PackingCompletedAt || '-')}</small></td>
           <td><button type="button" class="tombol tombol-utama tombol-kecil" onclick="bukaUpdateResi('${esc(r.ID)}')">Isi Resi</button></td>
-        </tr>`).join('');
+        </tr>`;
+      }).join('');
     }
 
     function cariAtauBukaResiKosong(otomatisBuka = true) {
@@ -2967,6 +3197,7 @@
       if (!q || !otomatisBuka) return;
       const cocokPersis = STATE.resiKosongRows.filter(r =>
         String(r.NomorPesanan || '').trim().toLowerCase() === q ||
+        String(r.NomorPesanan || '').split(',').some(s => s.trim().toLowerCase() === q) ||
         String(r.PackageID || '').trim().toLowerCase() === q
       );
       if (cocokPersis.length === 1) {
